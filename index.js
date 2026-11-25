@@ -44,9 +44,15 @@ const server=createServer(app);
 const io = new Server(server,{
     connectionStateRecovery:{}
 });
-const port=3001;
+const {puerto} = require('./src/config/env');
+const port=puerto;
 
 app.use('/',express.static(path.join(__dirname,"cuerpo")))
+
+////VERSION NUEVA (v2): convive con la actual en /v2 y en el namespace /v2 de socket.io
+const {registrarV2} = require('./src/sockets/v2');
+app.use('/v2',express.static(path.join(__dirname,"public")))
+registrarV2(io);
 
 io.on('connection',(socket)=>{
     /////CAMBIAR ESTO POR UNA FUNCION DE VERIFICACION MAÑANA

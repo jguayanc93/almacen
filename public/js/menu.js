@@ -1,0 +1,94 @@
+// Estructura del menú (misma organización que la versión actual).
+// Cada pantalla indica en qué etapa se migra. Cuando una pantalla se migra se le agrega `modulo`.
+//  - modulo: ruta del módulo de vista (si no tiene, se muestra la vista "pendiente")
+//  - room:   vista que se informa al servidor para recibir actualizaciones (ver src/sockets/v2/rooms.js)
+
+export const MENU = [
+    { id: 'inicio', titulo: 'Inicio', icono: 'inicio', ruta: '#/inicio', modulo: './vistas/inicio.js' },
+    { id: 'ventanilla', titulo: 'Ventanilla', icono: 'ventanilla', ruta: '#/maestro/ventanilla/G', etapa: 2 },
+    {
+        id: 'principal', titulo: 'Almacén Principal', icono: 'almacen',
+        hijos: [
+            { id: 'principal-G', titulo: 'General', ruta: '#/maestro/principal/G', etapa: 2 },
+            { id: 'principal-L', titulo: 'Local', ruta: '#/maestro/principal/L', etapa: 2 },
+            { id: 'principal-P', titulo: 'Provincia', ruta: '#/maestro/principal/P', etapa: 2 },
+            { separador: 'Zonas' },
+            { id: 'z1', titulo: 'Zona 1', ruta: '#/zona/Z1', etapa: 3 },
+            { id: 'z2', titulo: 'Zona 2', ruta: '#/zona/Z2', etapa: 3 },
+            { id: 'z3', titulo: 'Zona 3', ruta: '#/zona/Z3', etapa: 3 },
+            { id: 'desconocido', titulo: 'Desconocido', ruta: '#/zona/desconocido', etapa: 3 },
+        ],
+    },
+    {
+        id: 'mym', titulo: 'Almacén M&M', icono: 'rayo',
+        hijos: [
+            { id: 'mym-G', titulo: 'General', ruta: '#/maestro/mym/G', etapa: 2 },
+            { id: 'mym-L', titulo: 'Local', ruta: '#/maestro/mym/L', etapa: 2 },
+            { id: 'mym-P', titulo: 'Provincia', ruta: '#/maestro/mym/P', etapa: 2 },
+        ],
+    },
+    {
+        id: 'despacho', titulo: 'Despacho', icono: 'camion',
+        hijos: [
+            { id: 'despacho-1-L', titulo: 'Principal Local', ruta: '#/despacho/principal/L', etapa: 4 },
+            { id: 'despacho-1-P', titulo: 'Principal Provincia', ruta: '#/despacho/principal/P', etapa: 4 },
+            { id: 'despacho-8-L', titulo: 'M&M Local', ruta: '#/despacho/mym/L', etapa: 4 },
+            { id: 'despacho-8-P', titulo: 'M&M Provincia', ruta: '#/despacho/mym/P', etapa: 4 },
+        ],
+    },
+    {
+        id: 'opciones', titulo: 'Opciones', icono: 'ajustes',
+        hijos: [
+            { id: 'crear-ruta', titulo: 'Crear ruta', ruta: '#/opciones/crear-ruta', etapa: 5 },
+            { id: 'buscar-factura', titulo: 'Buscar factura', ruta: '#/opciones/buscar-factura', etapa: 5 },
+            { id: 'modificar-despacho', titulo: 'Modificar despacho', ruta: '#/opciones/modificar-despacho', etapa: 5 },
+            { id: 'retirar-almacen', titulo: 'Retirar de almacén', ruta: '#/opciones/retirar-almacen', etapa: 5 },
+        ],
+    },
+];
+
+/** Lista plana de pantallas con su título completo ("Almacén Principal · General"). */
+export function pantallas() {
+    const lista = [];
+    for (const item of MENU) {
+        if (item.hijos) {
+            for (const hijo of item.hijos) {
+                if (hijo.separador) continue;
+                lista.push({ ...hijo, grupo: item.titulo, tituloCompleto: `${item.titulo} · ${hijo.titulo}` });
+            }
+        } else {
+            lista.push({ ...item, grupo: null, tituloCompleto: item.titulo });
+        }
+    }
+    return lista;
+}
+
+// Íconos (trazos SVG 24x24, estilo línea)
+export const ICONOS = {
+    inicio: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10',
+    ventanilla: 'M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z',
+    almacen: 'M3 12l2-3m0 0l7-4 7 4M5 9v10a1 1 0 001 1h12a1 1 0 001-1V9m-9 3l3 3m0 0l3-3m-3 3V8',
+    rayo: 'M13 10V3L4 14h7v7l9-11h-7z',
+    camion: 'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4z',
+    ajustes: 'M12 15a3 3 0 100-6 3 3 0 000 6zM19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z',
+    flecha: 'M9 5l7 7-7 7',
+    menu: 'M4 6h16M4 12h16M4 18h16',
+    cerrar: 'M6 18L18 6M6 6l12 12',
+};
+
+export function crearIcono(nombre, clases = 'h-5 w-5') {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', `shrink-0 ${clases}`);
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', ICONOS[nombre] ?? '');
+    svg.appendChild(path);
+    return svg;
+}
