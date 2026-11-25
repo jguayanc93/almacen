@@ -32,17 +32,26 @@ async function rutasDeDocumentosSinChecking(almacen) {
 }
 
 /**
- * Huella de los documentos sin checking: cambia cuando se programa, imprime, pickea, confirma
- * o checkea un documento (desde cualquiera de las dos versiones). Una sola consulta liviana.
+ * Huella de todo lo que muestran las pantallas maestro. Cambia cuando se programa, reprograma,
+ * imprime, pickea, confirma o checkea un documento, y cuando se asigna o cambia la ruta de una
+ * dirección de esos clientes (desde cualquiera de las dos versiones). Una sola consulta liviana.
+ * { tx } solo se usa en pruebas.
  */
-async function huellaMaestros() {
+async function huellaMaestros({ tx } = {}) {
     const [fila] = await consulta(`
-        select count(*) as n,
-               isnull(checksum_agg(binary_checksum(p.documento, p.piking, p.despacho, p.tip_zona, p.almacen, e.estado)), 0) as h
-        from tbl01_api_programar p
-        left join tbl01_api_documento_estado e on e.documento = p.documento
-        where p.cheking = 0`);
-    return `${fila.n}:${fila.h}`;
+        select
+          (select count(*) from tbl01_api_programar where cheking = 0) as n,
+          (select isnull(checksum_agg(binary_checksum(
+                      p.documento, p.fecha, p.hora, p.minutos, p.cliente, p.cod_cli, p.destino,
+                      p.piking, p.despacho, p.tip_zona, p.almacen, e.estado)), 0)
+             from tbl01_api_programar p
+             left join tbl01_api_documento_estado e on e.documento = p.documento
+             where p.cheking = 0) as documentos,
+          (select isnull(checksum_agg(binary_checksum(r.codcli, r.dirid, r.dirent, r.zona, r.referencia)), 0)
+             from tbl01_api_almacen_rutas r
+             where r.codcli in (select p.cod_cli from tbl01_api_programar p where p.cheking = 0)) as rutas`,
+    {}, { tx });
+    return `${fila.n}:${fila.documentos}:${fila.rutas}`;
 }
 
 module.exports = { listasMaestro, rutasDeDocumentosSinChecking, huellaMaestros };

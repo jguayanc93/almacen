@@ -1,7 +1,9 @@
 // Pantallas maestro: Ventanilla, Almacén Principal y M&M (General / Local / Provincia).
 //
 // Tres tablas, igual que la versión actual: nuevos documentos, tablero de control (estado de los que
-// aún tienen zonas pendientes) y checking. Se actualizan solas cuando el servidor avisa un cambio.
+// aún tienen zonas pendientes) y checking. No hay botón "Actualizar": la pantalla se sincroniza sola
+// cuando el servidor avisa un cambio (de esta u otras ventanas, o de la versión actual), con una
+// recarga de respaldo cada minuto y reintentos automáticos si una recarga falla.
 import { el, vaciar } from '../dom.js';
 import { pedir, pedirConClave } from '../api.js';
 import { socket } from '../socket.js';
@@ -12,6 +14,7 @@ import { abrirDocumento } from '../ui/panelDocumento.js';
 import { badgeEstado, chipsZonas, vistaRuta, vistaTipo, crearFiltro } from '../formato.js';
 
 const RESPALDO_MS = 60000; // recarga de respaldo por si se pierde algún aviso
+const REINTENTO_MS = 10000; // si una recarga falla, se reintenta sola
 const ESPERA_AVISO_MS = 300; // agrupa avisos seguidos en una sola recarga
 
 function botonDocumento(fila) {
@@ -52,6 +55,7 @@ export function montar(contenedor, { pantalla }) {
     let cargando = false;
     let otraVez = false;
     let espera = null;
+    let reintento = null;
     const enProceso = new Set();
 
     // ---------- Controles ----------
@@ -60,11 +64,25 @@ export function montar(contenedor, { pantalla }) {
         placeholder: 'Ej. F009-0605294 o nombre del cliente',
         oninput: () => { filtro = crearFiltro(buscador.value); pintar(); },
     });
-    const botonActualizar = el('button', { type: 'button', class: 'btn-secundario', onclick: () => cargar() }, 'Actualizar');
-    const marcaHora = el('p', { class: 'text-xs text-slate-500', 'aria-live': 'polite' });
+    const sincronia = el('p', { class: 'flex items-center gap-2 whitespace-nowrap text-xs text-slate-500 sm:pb-2.5', role: 'status' });
+
+    function mostrarSincronia(estado, detalle = '') {
+        const punto = { sincronizando: 'bg-slate-400 animate-pulse', ok: 'bg-emerald-500', error: 'bg-red-500 animate-pulse' }[estado];
+        const texto = {
+            sincronizando: 'Sincronizando…',
+            ok: `Sincronizado · ${detalle}`,
+            error: 'Sin conexión con los datos, reintentando…',
+        }[estado];
+        vaciar(sincronia,
+            el('span', { class: `h-2 w-2 shrink-0 rounded-full ${punto}`, 'aria-hidden': 'true' }),
+            el('span', { class: estado === 'error' ? 'font-medium text-red-600' : null }, texto),
+        );
+        sincronia.title = estado === 'error' ? detalle : '';
+    }
 
     // ---------- Tablas ----------
-    const contadores = { nuevos: el('span', { class: 'badge-gris' }), estados: el('span', { class: 'badge-gris' }), checking: el('span', { class: 'badge-gris' }) };
+    const contador = () => el('span', { class: 'badge-gris hidden' }); // se muestra al llegar los datos
+    const contadores = { nuevos: contador(), estados: contador(), checking: contador() };
 
     const tablaNuevos = crearTabla({
         titulo: 'Nuevos documentos',
@@ -130,14 +148,14 @@ export function montar(contenedor, { pantalla }) {
             toast.error(e);
         } finally {
             enProceso.delete(fila.documento);
-            await cargar({ silencioso: true });
+            await cargar();
         }
     }
 
     // ---------- Datos ----------
-    function contar(contador, visibles, total) {
-        contador.textContent = filtro ? `${visibles} de ${total}` : String(total);
-        contador.className = filtro && visibles !== total ? 'badge-azul' : 'badge-gris';
+    function contar(insignia, visibles, total) {
+        insignia.textContent = filtro ? `${visibles} de ${total}` : String(total);
+        insignia.className = filtro && visibles !== total ? 'badge-azul' : 'badge-gris';
     }
 
     function pintar() {
@@ -150,35 +168,34 @@ export function montar(contenedor, { pantalla }) {
         for (const lista of ['nuevos', 'estados', 'checking']) contar(contadores[lista], vistas[lista].length, datos[lista].length);
     }
 
-    async function cargar({ silencioso = false } = {}) {
+    async function cargar() {
         if (cargando) { otraVez = true; return; }
         cargando = true;
-        botonActualizar.disabled = true;
-        if (!datos) [tablaNuevos, tablaEstados, tablaChecking].forEach((t) => t.cargando());
+        clearTimeout(reintento);
+        if (!datos) {
+            [tablaNuevos, tablaEstados, tablaChecking].forEach((t) => t.cargando());
+            mostrarSincronia('sincronizando');
+        }
         try {
             datos = await pedir('maestro:listar', { almacen, salida });
             pintar();
-            marcaHora.className = 'text-xs text-slate-500';
-            marcaHora.textContent = `Actualizado a las ${new Date(datos.generado).toLocaleTimeString('es-PE')}`;
+            mostrarSincronia('ok', new Date(datos.generado).toLocaleTimeString('es-PE'));
         } catch (e) {
+            // se mantiene lo último que se vio y se reintenta solo hasta que vuelva
             if (!datos) {
-                [tablaNuevos, tablaEstados, tablaChecking].forEach((t) => t.error(e.message));
-            } else {
-                // se mantiene lo último que se vio, avisando que puede estar desactualizado
-                marcaHora.className = 'text-xs font-medium text-red-600';
-                marcaHora.textContent = `No se pudo actualizar (${e.message}). Los datos pueden no estar al día.`;
-                if (!silencioso) toast.error(e);
+                [tablaNuevos, tablaEstados, tablaChecking].forEach((t) => t.error(`No se pudo cargar (${e.message}). Reintentando…`));
             }
+            mostrarSincronia('error', e.message);
+            reintento = setTimeout(cargar, REINTENTO_MS);
         } finally {
             cargando = false;
-            botonActualizar.disabled = false;
-            if (otraVez) { otraVez = false; cargar({ silencioso: true }); }
+            if (otraVez) { otraVez = false; cargar(); }
         }
     }
 
     function alAvisarCambio() {
         clearTimeout(espera);
-        espera = setTimeout(() => cargar({ silencioso: true }), ESPERA_AVISO_MS);
+        espera = setTimeout(cargar, ESPERA_AVISO_MS);
     }
 
     // ---------- Armado ----------
@@ -189,13 +206,13 @@ export function montar(contenedor, { pantalla }) {
                     el('label', { for: 'buscar-maestro', class: 'mb-1 block text-xs font-medium text-slate-600' }, 'Buscar por factura o cliente'),
                     buscador,
                 ),
-                el('div', { class: 'flex items-center justify-between gap-3 sm:justify-end' }, marcaHora, botonActualizar),
+                sincronia,
             ),
             tarjeta({
                 titulo: 'Nuevos documentos', descripcion: 'Documentos programados que aún no pasan el checking.',
                 contador: contadores.nuevos, tabla: tablaNuevos,
             }),
-            el('div', { class: 'grid gap-4 xl:grid-cols-2' },
+            el('div', { class: 'grid gap-4 2xl:grid-cols-2' },
                 tarjeta({
                     titulo: 'Tablero de control', descripcion: 'En qué paso está cada documento que todavía tiene zonas pendientes.',
                     contador: contadores.estados, tabla: tablaEstados,
@@ -212,7 +229,7 @@ export function montar(contenedor, { pantalla }) {
     );
 
     socket.on('maestro:actualizado', alAvisarCambio);
-    const respaldo = setInterval(() => cargar({ silencioso: true }), RESPALDO_MS);
+    const respaldo = setInterval(cargar, RESPALDO_MS);
     const dejarDeEscuchar = alCambiarConexion((estado) => { if (estado === 'conectado') alAvisarCambio(); });
     cargar();
 
@@ -220,6 +237,7 @@ export function montar(contenedor, { pantalla }) {
         socket.off('maestro:actualizado', alAvisarCambio);
         clearInterval(respaldo);
         clearTimeout(espera);
+        clearTimeout(reintento);
         dejarDeEscuchar();
     };
 }
