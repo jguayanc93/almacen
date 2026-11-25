@@ -8,6 +8,7 @@ function local_provincia_registrosmm2(resolve,reject,conexion,socket,alm,salida)
             reject(err);
         }
         else{
+            conexion.close();
             if(rows.length==0){
                 socket.emit('ventanilla mestro estados',{});
                 resolve('local mym registros estados enviados')

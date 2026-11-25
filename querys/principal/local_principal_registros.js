@@ -8,7 +8,7 @@ function local_provincia_registros1(resolve,reject,conexion,socket,alm,salida){
             reject(err);
         }
         else{
-            // conexion.close();
+            conexion.close();
             if(rows.length==0){
                 socket.emit('ventanilla mestro nuevos',{});
                 resolve('local registros nuevos enviados');

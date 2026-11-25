@@ -8,7 +8,7 @@ function ventanilla_registros2_unico(resolve,reject,conexion,socket,alm,tipo,con
             reject(err);
         }
         else{
-            // conexion.close();
+            conexion.close();
             if(rows.length==0){
                 // socket.emit('ventanilla mestro estados',{});
                 if(alm===0){

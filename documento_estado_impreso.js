@@ -341,8 +341,10 @@ async function ultimobuffer(html){
         wkhtmltopdf(htmlStream, { pageSize: 'A4' })
         .on('data', chunk => chunks.push(chunk))
         .on('end', () => resolve(Buffer.concat(chunks)))
-        // .on('error', reject);
-        .on('error', ()=>{console.log("error inesperado en la trozeada")});
+        .on('error', (err)=>{
+            console.log("error al generar el PDF con wkhtmltopdf");
+            reject(err);
+        });
     });
 }
 ////////////////////

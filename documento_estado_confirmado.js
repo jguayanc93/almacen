@@ -97,6 +97,12 @@ function document_lista_picking(resolve,reject,conexion,io,socket,ndoc,cantidad,
                     Object.assign(enviar,documentos_incompletos)
                     pickings_terminados(resolve,reject,conexion,io,socket,documentos_terminados,contador2,zona,enviar);
                 }
+                else{
+                    ////confirmacion parcial: ningun documento termino en todas sus zonas
+                    conexion.close();
+                    io.to("ZONA VENTANILLA").to("ZONA PRINCIPAL").to("ZONA MYM").emit('f5');
+                    resolve("confirmacion parcial registrada, ningun documento completo");
+                }
             }
         }
     })

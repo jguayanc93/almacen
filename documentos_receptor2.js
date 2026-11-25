@@ -16,8 +16,9 @@ async function traer_parametro(evento,args){
     if(evento==='estado pick'){ return args[3]}
     if(evento==='estado checking'){ return args[3]}
     if(evento==='ventanilla'){ return args[0]}
-    if(evento==='despacho check'){return args[2]}
-    if(evento==='despacho embalar'){ return args[2]}
+    ////el cliente envia (documento,alm,salida,user) -> la clave esta en args[3]
+    if(evento==='despacho check'){return args[3]}
+    if(evento==='despacho embalar'){ return args[3]}
 }
 
 async function autenticador_consulta(argumento,next){

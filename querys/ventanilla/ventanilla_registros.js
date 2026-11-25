@@ -10,6 +10,7 @@ function ventanilla_registros(resolve,reject,conexion,socket,alm,salida){
             reject(err);
         }
         else{
+            conexion.close();
             if(rows.length==0){
                 socket.emit('ventanilla mestro nuevos',{});
                 resolve('ventanilla registros nuevos enviados');

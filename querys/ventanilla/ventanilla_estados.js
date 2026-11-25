@@ -10,7 +10,7 @@ function ventanilla_registros2(resolve,reject,conexion,socket,alm,salida){
             reject(err);
         }
         else{
-            // conexion.close();
+            conexion.close();
             if(rows.length==0){
                 socket.emit('ventanilla mestro estados',{});
                 resolve('ventanilla registros estados enviados')
