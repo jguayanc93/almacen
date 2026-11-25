@@ -1,11 +1,5 @@
-// Errores "esperados" que se pueden mostrar tal cual al operario.
-class ErrorApp extends Error {
-    constructor(mensaje, codigo = 'ERROR_APP') {
-        super(mensaje);
-        this.name = 'ErrorApp';
-        this.codigo = codigo;
-    }
-}
+// Convierte errores en respuestas seguras para el cliente.
+const { ErrorApp } = require('../../../utils/errores');
 
 const MENSAJE_INTERNO = 'Ocurrió un error en el servidor. Intente nuevamente.';
 

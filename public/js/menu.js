@@ -2,16 +2,23 @@
 // Cada pantalla indica en qué etapa se migra. Cuando una pantalla se migra se le agrega `modulo`.
 //  - modulo: ruta del módulo de vista (si no tiene, se muestra la vista "pendiente")
 //  - room:   vista que se informa al servidor para recibir actualizaciones (ver src/sockets/v2/rooms.js)
+//  - parametros: datos que recibe el módulo de la vista
+
+/** Pantalla maestro (etapa 2): misma vista para Ventanilla, Principal y M&M. */
+const maestro = (almacen, salida) => ({
+    ruta: `#/maestro/${almacen}/${salida}`, modulo: './vistas/maestro.js', room: almacen,
+    parametros: { almacen, salida }, etapa: 2,
+});
 
 export const MENU = [
     { id: 'inicio', titulo: 'Inicio', icono: 'inicio', ruta: '#/inicio', modulo: './vistas/inicio.js' },
-    { id: 'ventanilla', titulo: 'Ventanilla', icono: 'ventanilla', ruta: '#/maestro/ventanilla/G', etapa: 2 },
+    { id: 'ventanilla', titulo: 'Ventanilla', icono: 'ventanilla', ...maestro('ventanilla', 'G') },
     {
         id: 'principal', titulo: 'Almacén Principal', icono: 'almacen',
         hijos: [
-            { id: 'principal-G', titulo: 'General', ruta: '#/maestro/principal/G', etapa: 2 },
-            { id: 'principal-L', titulo: 'Local', ruta: '#/maestro/principal/L', etapa: 2 },
-            { id: 'principal-P', titulo: 'Provincia', ruta: '#/maestro/principal/P', etapa: 2 },
+            { id: 'principal-G', titulo: 'General', ...maestro('principal', 'G') },
+            { id: 'principal-L', titulo: 'Local', ...maestro('principal', 'L') },
+            { id: 'principal-P', titulo: 'Provincia', ...maestro('principal', 'P') },
             { separador: 'Zonas' },
             { id: 'z1', titulo: 'Zona 1', ruta: '#/zona/Z1', etapa: 3 },
             { id: 'z2', titulo: 'Zona 2', ruta: '#/zona/Z2', etapa: 3 },
@@ -22,9 +29,9 @@ export const MENU = [
     {
         id: 'mym', titulo: 'Almacén M&M', icono: 'rayo',
         hijos: [
-            { id: 'mym-G', titulo: 'General', ruta: '#/maestro/mym/G', etapa: 2 },
-            { id: 'mym-L', titulo: 'Local', ruta: '#/maestro/mym/L', etapa: 2 },
-            { id: 'mym-P', titulo: 'Provincia', ruta: '#/maestro/mym/P', etapa: 2 },
+            { id: 'mym-G', titulo: 'General', ...maestro('mym', 'G') },
+            { id: 'mym-L', titulo: 'Local', ...maestro('mym', 'L') },
+            { id: 'mym-P', titulo: 'Provincia', ...maestro('mym', 'P') },
         ],
     },
     {

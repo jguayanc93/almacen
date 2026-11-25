@@ -1,5 +1,6 @@
 // Helpers para ejecutar stored procedures y consultas parametrizadas.
 // Devuelven filas como objetos {columna: valor} con los textos sin espacios sobrantes.
+// Todas aceptan { tx } para ejecutarse dentro de una transacción (ver enTransaccion).
 const { sql, obtenerPool } = require('./pool');
 
 function limpiarFila(fila) {
@@ -21,25 +22,48 @@ function agregarParametros(request, parametros = {}) {
     return request;
 }
 
+/** Request sobre la transacción indicada o sobre el pool. */
+async function nuevoRequest(tx) {
+    return tx ? tx.request() : (await obtenerPool()).request();
+}
+
 /** Ejecuta un SP y devuelve las filas del primer resultado. */
-async function ejecutarSP(nombre, parametros) {
-    const pool = await obtenerPool();
-    const resultado = await agregarParametros(pool.request(), parametros).execute(nombre);
+async function ejecutarSP(nombre, parametros, { tx } = {}) {
+    const resultado = await agregarParametros(await nuevoRequest(tx), parametros).execute(nombre);
     return (resultado.recordset || []).map(limpiarFila);
 }
 
 /** Ejecuta un SP y devuelve todos sus resultados (para SPs con varios SELECT). */
-async function ejecutarSPMultiple(nombre, parametros) {
-    const pool = await obtenerPool();
-    const resultado = await agregarParametros(pool.request(), parametros).execute(nombre);
+async function ejecutarSPMultiple(nombre, parametros, { tx } = {}) {
+    const resultado = await agregarParametros(await nuevoRequest(tx), parametros).execute(nombre);
     return (resultado.recordsets || []).map((filas) => filas.map(limpiarFila));
 }
 
 /** Consulta SQL parametrizada (nunca concatenar valores en el texto). */
-async function consulta(texto, parametros) {
-    const pool = await obtenerPool();
-    const resultado = await agregarParametros(pool.request(), parametros).query(texto);
+async function consulta(texto, parametros, { tx } = {}) {
+    const resultado = await agregarParametros(await nuevoRequest(tx), parametros).query(texto);
     return (resultado.recordset || []).map(limpiarFila);
 }
 
-module.exports = { sql, ejecutarSP, ejecutarSPMultiple, consulta };
+/**
+ * Ejecuta fn(tx) dentro de una transacción: confirma si termina bien y deshace todo si lanza un error.
+ * Los SP llamados con { tx } quedan dentro de la misma transacción (todo o nada).
+ */
+async function enTransaccion(fn) {
+    const tx = new sql.Transaction(await obtenerPool());
+    await tx.begin();
+    try {
+        const resultado = await fn(tx);
+        await tx.commit();
+        return resultado;
+    } catch (err) {
+        try {
+            await tx.rollback();
+        } catch {
+            // SQL Server pudo haberla abortado ya; el error original es el que importa
+        }
+        throw err;
+    }
+}
+
+module.exports = { sql, ejecutarSP, ejecutarSPMultiple, consulta, enTransaccion };
