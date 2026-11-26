@@ -55,9 +55,14 @@ export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
             alRecibir(datos);
             mostrar('ok', new Date(datos?.generado ?? Date.now()).toLocaleTimeString('es-PE'));
         } catch (e) {
-            // se mantiene lo último que se vio y se reintenta solo hasta que vuelva
-            if (!hayDatos) alFallarSinDatos?.(e);
-            mostrar('error', e.message);
+            if (e.codigo === 'SIN_CONEXION' && !hayDatos && !socket.connected) {
+                // la app recién abre y el socket aún no conecta: se carga sola al conectar (no es un error)
+                mostrar('sincronizando');
+            } else {
+                // se mantiene lo último que se vio y se reintenta solo hasta que vuelva
+                if (!hayDatos) alFallarSinDatos?.(e);
+                mostrar('error', e.message);
+            }
             if (!detenido) reintento = setTimeout(cargar, REINTENTO_MS);
         } finally {
             cargando = false;

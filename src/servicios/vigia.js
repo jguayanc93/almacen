@@ -1,8 +1,8 @@
-// Vigía de cambios para las pantallas de la v2 (maestros, zonas y despacho).
+// Vigía de cambios para las pantallas (maestros, zonas, despacho y opciones).
 //
-// Mientras convivan las dos versiones, lo que se hace en la versión actual (imprimir, pickear,
-// confirmar, checking) y los documentos nuevos que programa el sistema externo no avisan a la v2.
-// En vez de que cada navegador consulte la BD cada pocos segundos, el servidor revisa UNA huella
+// Los documentos nuevos los programa un sistema externo directo en la BD (jc_programar_documento_tablas)
+// y cualquier cambio hecho por fuera de la app (otro programa, la versión anterior, un ajuste manual)
+// no avisa a las pantallas. En vez de que cada navegador consulte la BD cada pocos segundos, el servidor revisa UNA huella
 // liviana cada 5 s (solo si hay alguien mirando una de estas pantallas) y avisa
 // 'documentos:actualizado' cuando cambia. Sin huella previa (recién entra alguien tras un rato sin
 // nadie, o la BD falló) no se sabe si algo cambió entre medio: se avisa igual.

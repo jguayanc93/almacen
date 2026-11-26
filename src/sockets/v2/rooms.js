@@ -1,4 +1,4 @@
-// Rooms de la v2. Mismos nombres que la versión actual para poder enlazarlas más adelante.
+// Rooms (salas) por pantalla: cada equipo recibe los avisos de la pantalla que tiene abierta.
 const { ErrorApp } = require('./middlewares/errores');
 
 // vista (id del frontend) -> room

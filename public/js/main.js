@@ -1,4 +1,4 @@
-// Punto de entrada de la v2: menú lateral, navegación por hash y montaje de vistas.
+// Punto de entrada de la app: menú lateral, navegación por hash y montaje de vistas.
 import { MENU, pantallas, crearIcono } from './menu.js';
 import { el, vaciar } from './dom.js';
 import { pedir } from './api.js';
@@ -21,7 +21,6 @@ function enlace(item, { hijo = false } = {}) {
     },
         hijo ? null : crearIcono(item.icono),
         el('span', { class: 'flex-1 truncate' }, item.titulo),
-        item.modulo ? null : el('span', { class: 'text-[10px] font-semibold uppercase tracking-wide text-slate-500' }, 'pronto'),
     );
 }
 
@@ -108,7 +107,7 @@ async function navegar() {
 
     const contenedor = vaciar($('vista'));
     try {
-        const modulo = await import(pantalla.modulo ?? './vistas/pendiente.js');
+        const modulo = await import(pantalla.modulo);
         if (id !== navegacion) return; // el usuario ya navegó a otra pantalla
         await entrarRoom(pantalla.room ?? null);
         desmontarActual = modulo.montar(contenedor, { pantalla, pantallas: PANTALLAS, consulta: new URLSearchParams(parametros) }) ?? null;

@@ -1,4 +1,4 @@
-// Namespace /v2 de Socket.IO: convive con el namespace por defecto que usa la versión actual.
+// Eventos de la app en el namespace /v2 de Socket.IO (el nombre viene de cuando convivía con la versión anterior).
 const { crearRegistrador } = require('./evento');
 const { crearVigia } = require('../../servicios/vigia');
 const { olvidarTodasLasListas } = require('./avisos');

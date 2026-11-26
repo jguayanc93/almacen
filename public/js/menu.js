@@ -1,33 +1,32 @@
-// Estructura del menú (misma organización que la versión actual).
-// Cada pantalla indica en qué etapa se migra. Cuando una pantalla se migra se le agrega `modulo`.
-//  - modulo: ruta del módulo de vista (si no tiene, se muestra la vista "pendiente")
+// Estructura del menú (misma organización que tenía la versión anterior).
+//  - modulo: ruta del módulo de vista
 //  - room:   vista que se informa al servidor para recibir actualizaciones (ver src/sockets/v2/rooms.js)
 //  - parametros: datos que recibe el módulo de la vista
 
-/** Pantalla maestro (etapa 2): misma vista para Ventanilla, Principal y M&M. */
+/** Pantalla maestro: misma vista para Ventanilla, Principal y M&M. */
 const maestro = (almacen, salida) => ({
     ruta: `#/maestro/${almacen}/${salida}`, modulo: './vistas/maestro.js', room: almacen,
-    parametros: { almacen, salida }, etapa: 2,
+    parametros: { almacen, salida },
 });
 
-/** Pantalla de despacho (etapa 4): principal | mym × L | P. */
+/** Pantalla de despacho: principal | mym × L | P. */
 const despacho = (almacen, salida) => ({
     ruta: `#/despacho/${almacen}/${salida}`, modulo: './vistas/despacho.js', room: 'despacho',
-    parametros: { almacen, salida }, etapa: 4,
+    parametros: { almacen, salida },
 });
 
-/** Pantalla de zona (etapa 3): z1 | z2 | z3 | desconocido (Principal) o mym (M&M · Zona única). */
+/** Pantalla de zona: z1 | z2 | z3 | desconocido (Principal) o mym (M&M · Zona única). */
 const zona = (id) => ({
     ruta: `#/zona/${id}`, modulo: './vistas/zona.js', room: id === 'mym' ? 'zona-mym' : id,
-    parametros: { zona: id }, etapa: 3,
+    parametros: { zona: id },
 });
 
 /**
- * Pantalla de Opciones (etapa 5). Comparten la room 'opciones' para enterarse de los cambios.
+ * Pantalla de Opciones. Comparten la room 'opciones' para enterarse de los cambios.
  * "Buscar documento", "Modificar despacho" y "Retirar documento" son la misma vista con otra acción a la vista.
  */
 const opcion = (id, vista, parametros = {}) => ({
-    ruta: `#/opciones/${id}`, modulo: `./vistas/${vista}.js`, room: 'opciones', parametros, etapa: 5,
+    ruta: `#/opciones/${id}`, modulo: `./vistas/${vista}.js`, room: 'opciones', parametros,
 });
 
 /** Enlaces entre pantallas (atajos). */

@@ -3,7 +3,7 @@
 // No se borran: quedan con estado 'RETIRADO' y con tbl01_api_despacho_embalados.retirar = 1, una columna
 // que ya existía sin uso y que ningún SP modifica (así la marca no se pierde aunque alguien siga moviendo
 // el documento desde la versión actual). La marca va por número de documento: si el sistema externo lo
-// volviera a programar, seguiría oculto en la v2.
+// volviera a programar, seguiría oculto en la app.
 const { sql, consulta } = require('../db/ejecutar');
 
 const existeRetiro = (alias) =>
