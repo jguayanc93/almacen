@@ -1,9 +1,11 @@
-// Vigía de cambios para las pantallas de la v2 (maestros y zonas).
+// Vigía de cambios para las pantallas de la v2 (maestros, zonas y despacho).
 //
 // Mientras convivan las dos versiones, lo que se hace en la versión actual (imprimir, pickear,
-// confirmar, checking) no avisa a la v2. En vez de que cada navegador consulte la BD cada pocos
-// segundos, el servidor revisa UNA huella liviana cada 5 s (solo si hay alguien mirando una de estas
-// pantallas) y avisa 'documentos:actualizado' cuando cambia.
+// confirmar, checking) y los documentos nuevos que programa el sistema externo no avisan a la v2.
+// En vez de que cada navegador consulte la BD cada pocos segundos, el servidor revisa UNA huella
+// liviana cada 5 s (solo si hay alguien mirando una de estas pantallas) y avisa
+// 'documentos:actualizado' cuando cambia. Sin huella previa (recién entra alguien tras un rato sin
+// nadie, o la BD falló) no se sabe si algo cambió entre medio: se avisa igual.
 const { huellaDocumentos } = require('../repositorios/maestro.repo');
 
 const ROOMS_VIGILADAS = [
@@ -14,9 +16,11 @@ const ROOMS_VIGILADAS = [
 const EVENTO = 'documentos:actualizado';
 
 /**
- * @param {{ nsp: import('socket.io').Namespace, intervaloMs?: number, obtenerHuella?: () => Promise<string> }} opciones
+ * @param {{ nsp: import('socket.io').Namespace, intervaloMs?: number, obtenerHuella?: () => Promise<string>,
+ *           alDetectarCambio?: () => void }} opciones
+ *   alDetectarCambio: se llama antes de avisar un cambio externo (p.ej. descartar listas en caché)
  */
-function crearVigia({ nsp, intervaloMs = 5000, obtenerHuella = huellaDocumentos }) {
+function crearVigia({ nsp, intervaloMs = 5000, obtenerHuella = huellaDocumentos, alDetectarCambio = () => {} }) {
     let ultima = null;
     let revisando = false;
     let temporizador = null;
@@ -34,7 +38,10 @@ function crearVigia({ nsp, intervaloMs = 5000, obtenerHuella = huellaDocumentos 
         revisando = true;
         try {
             const huella = await obtenerHuella();
-            if (ultima !== null && huella !== ultima) avisar();
+            if (huella !== ultima) {
+                alDetectarCambio();
+                avisar();
+            }
             ultima = huella;
             errorAvisado = false;
         } catch (err) {

@@ -45,11 +45,23 @@ async function consulta(texto, parametros, { tx } = {}) {
     return (resultado.recordset || []).map(limpiarFila);
 }
 
-/**
- * Ejecuta fn(tx) dentro de una transacción: confirma si termina bien y deshace todo si lanza un error.
- * Los SP llamados con { tx } quedan dentro de la misma transacción (todo o nada).
- */
-async function enTransaccion(fn) {
+// ---------- Transacciones ----------
+//
+// Las tablas de la app no tienen índices: cada UPDATE recorre la tabla entera y bloquea a su paso.
+// Con varias acciones a la vez (p.ej. 3 operarios imprimiendo en la misma zona) SQL Server detecta
+// bloqueos mutuos (deadlock, error 1205) y aborta una de ellas. Por eso:
+//  1. las acciones de la v2 se ejecutan de a una, en orden de llegada (cada una dura décimas de segundo);
+//  2. si aun así SQL Server elige la transacción como víctima (choque con la versión actual o con el
+//     sistema que programa documentos), se reintenta: SQL Server ya la deshizo completa.
+const ERROR_DEADLOCK = 1205;
+const MAX_INTENTOS = 3;
+const esDeadlock = (err) => err?.number === ERROR_DEADLOCK || err?.originalError?.info?.number === ERROR_DEADLOCK;
+const pausa = (ms) => new Promise((resolver) => setTimeout(resolver, ms));
+
+let cola = Promise.resolve();
+
+/** Una transacción: confirma si fn termina bien y deshace todo si lanza un error. */
+async function transaccion(fn) {
     const tx = new sql.Transaction(await obtenerPool());
     await tx.begin();
     try {
@@ -64,6 +76,30 @@ async function enTransaccion(fn) {
         }
         throw err;
     }
+}
+
+async function conReintentos(fn) {
+    for (let intento = 1; ; intento++) {
+        try {
+            return await transaccion(fn);
+        } catch (err) {
+            if (!esDeadlock(err) || intento >= MAX_INTENTOS) throw err;
+            console.warn(`[db] deadlock (intento ${intento} de ${MAX_INTENTOS}), se reintenta la transacción`);
+            await pausa(50 + Math.random() * 150 * intento);
+        }
+    }
+}
+
+/**
+ * Ejecuta fn(tx) dentro de una transacción (todo o nada), en la cola de acciones.
+ * Los SP llamados con { tx } quedan dentro de la misma transacción.
+ * fn puede ejecutarse más de una vez (reintento por deadlock): solo debe leer y escribir en la BD.
+ * No llamar a enTransaccion dentro de otra (esperaría su propio turno).
+ */
+function enTransaccion(fn) {
+    const turno = cola.then(() => conReintentos(fn));
+    cola = turno.catch(() => {});
+    return turno;
 }
 
 module.exports = { sql, ejecutarSP, ejecutarSPMultiple, consulta, enTransaccion };

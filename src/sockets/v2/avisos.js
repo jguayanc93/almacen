@@ -12,17 +12,22 @@ const ROOMS_VERSION_ACTUAL = [
     'ZONA VENTANILLA', 'ZONA PRINCIPAL', 'ZONA MYM', 'ZONA DESPACHO', 'ZONA DOCUMENTO',
 ];
 
+/** Descarta las listas en caché de todas las pantallas (la próxima consulta las arma de nuevo). */
+function olvidarTodasLasListas() {
+    olvidarListas();
+    olvidarListasZonas();
+    olvidarListasDespacho();
+}
+
 /**
  * Un documento cambió de estado desde la v2: deja constancia en el log, descarta las listas recientes
  * y refresca maestros, zonas y despacho en las dos versiones.
  */
 async function avisarCambioDocumentos({ io, vigia }, registro) {
     if (registro) console.log(`[v2] ${registro}`);
-    olvidarListas();
-    olvidarListasZonas();
-    olvidarListasDespacho();
+    olvidarTodasLasListas();
     io.of('/').to(ROOMS_VERSION_ACTUAL).emit('f5');
     await vigia.cambioPropio();
 }
 
-module.exports = { avisarCambioDocumentos };
+module.exports = { avisarCambioDocumentos, olvidarTodasLasListas };

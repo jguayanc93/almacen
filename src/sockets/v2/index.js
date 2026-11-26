@@ -1,6 +1,7 @@
 // Namespace /v2 de Socket.IO: convive con el namespace por defecto que usa la versión actual.
 const { crearRegistrador } = require('./evento');
 const { crearVigia } = require('../../servicios/vigia');
+const { olvidarTodasLasListas } = require('./avisos');
 const sistema = require('./handlers/sistema');
 const maestro = require('./handlers/maestro');
 const zonas = require('./handlers/zonas');
@@ -11,7 +12,8 @@ const MODULOS = [sistema, maestro, zonas, despacho];
 
 function registrarV2(io) {
     const nsp = io.of('/v2');
-    const vigia = crearVigia({ nsp });
+    // un cambio externo (versión actual, documentos nuevos) también invalida las listas en caché
+    const vigia = crearVigia({ nsp, alDetectarCambio: olvidarTodasLasListas });
     const servicios = { io, nsp, vigia };
 
     nsp.on('connection', (socket) => {
