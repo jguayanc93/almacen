@@ -11,6 +11,7 @@ const ROOMS_POR_VISTA = {
     z2: 'ZONA Z2',
     z3: 'ZONA Z3',
     desconocido: 'ZONA desconocido',
+    'zona-mym': 'ZONA MYM UNICA', // solo v2: la versión actual no tiene zona propia para M&M
 };
 
 const ROOMS_VALIDAS = new Set(Object.values(ROOMS_POR_VISTA));

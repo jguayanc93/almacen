@@ -32,12 +32,12 @@ async function rutasDeDocumentosSinChecking(almacen) {
 }
 
 /**
- * Huella de todo lo que muestran las pantallas maestro. Cambia cuando se programa, reprograma,
- * imprime, pickea, confirma o checkea un documento, y cuando se asigna o cambia la ruta de una
- * dirección de esos clientes (desde cualquiera de las dos versiones). Una sola consulta liviana.
+ * Huella de todo lo que muestran las pantallas maestro y de zona. Cambia cuando se programa,
+ * reprograma, imprime, pickea, confirma o checkea un documento, y cuando se asigna o cambia la ruta
+ * de una dirección de esos clientes (desde cualquiera de las dos versiones). Una sola consulta liviana.
  * { tx } solo se usa en pruebas.
  */
-async function huellaMaestros({ tx } = {}) {
+async function huellaDocumentos({ tx } = {}) {
     const [fila] = await consulta(`
         select
           (select count(*) from tbl01_api_programar where cheking = 0) as n,
@@ -47,11 +47,22 @@ async function huellaMaestros({ tx } = {}) {
              from tbl01_api_programar p
              left join tbl01_api_documento_estado e on e.documento = p.documento
              where p.cheking = 0) as documentos,
+          (select isnull(checksum_agg(binary_checksum(
+                      i.documento, i.z1_imp, i.z2_imp, i.z3_imp, i.desconocido_imp,
+                      i.z1_usr, i.z2_usr, i.z3_usr, i.desconocido_usr)), 0)
+             from tbl01_api_almacen_documento_impreso i
+             where i.documento in (select documento from tbl01_api_programar where cheking = 0)) as impresos,
+          (select isnull(checksum_agg(binary_checksum(
+                      k.documento, k.z1_pick, k.z2_pick, k.z3_pick, k.desconocido_pick,
+                      k.z1_conf, k.z2_conf, k.z3_conf, k.desconocido_conf, k.cantidad_pick, k.cantidad_conf,
+                      k.z1_usr, k.z2_usr, k.z3_usr, k.desconocido_usr)), 0)
+             from tbl01_api_almacen_documento_piking k
+             where k.documento in (select documento from tbl01_api_programar where cheking = 0)) as pickings,
           (select isnull(checksum_agg(binary_checksum(r.codcli, r.dirid, r.dirent, r.zona, r.referencia)), 0)
              from tbl01_api_almacen_rutas r
              where r.codcli in (select p.cod_cli from tbl01_api_programar p where p.cheking = 0)) as rutas`,
     {}, { tx });
-    return `${fila.n}:${fila.documentos}:${fila.rutas}`;
+    return `${fila.n}:${fila.documentos}:${fila.impresos}:${fila.pickings}:${fila.rutas}`;
 }
 
-module.exports = { listasMaestro, rutasDeDocumentosSinChecking, huellaMaestros };
+module.exports = { listasMaestro, rutasDeDocumentosSinChecking, huellaDocumentos };

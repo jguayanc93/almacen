@@ -1,25 +1,28 @@
-// Vigía de cambios para las pantallas maestro de la v2.
+// Vigía de cambios para las pantallas de la v2 (maestros y zonas).
 //
 // Mientras convivan las dos versiones, lo que se hace en la versión actual (imprimir, pickear,
 // confirmar, checking) no avisa a la v2. En vez de que cada navegador consulte la BD cada pocos
-// segundos, el servidor revisa UNA huella liviana cada 5 s (solo si hay alguien mirando un maestro)
-// y avisa 'maestro:actualizado' a esas pantallas cuando cambia.
-const { huellaMaestros } = require('../repositorios/maestro.repo');
+// segundos, el servidor revisa UNA huella liviana cada 5 s (solo si hay alguien mirando una de estas
+// pantallas) y avisa 'documentos:actualizado' cuando cambia.
+const { huellaDocumentos } = require('../repositorios/maestro.repo');
 
-const ROOMS_MAESTRO = ['ZONA VENTANILLA', 'ZONA PRINCIPAL', 'ZONA MYM'];
-const EVENTO = 'maestro:actualizado';
+const ROOMS_VIGILADAS = [
+    'ZONA VENTANILLA', 'ZONA PRINCIPAL', 'ZONA MYM', // maestros
+    'ZONA Z1', 'ZONA Z2', 'ZONA Z3', 'ZONA desconocido', 'ZONA MYM UNICA', // zonas
+];
+const EVENTO = 'documentos:actualizado';
 
 /**
  * @param {{ nsp: import('socket.io').Namespace, intervaloMs?: number, obtenerHuella?: () => Promise<string> }} opciones
  */
-function crearVigia({ nsp, intervaloMs = 5000, obtenerHuella = huellaMaestros }) {
+function crearVigia({ nsp, intervaloMs = 5000, obtenerHuella = huellaDocumentos }) {
     let ultima = null;
     let revisando = false;
     let temporizador = null;
     let errorAvisado = false;
 
-    const hayOyentes = () => ROOMS_MAESTRO.some((room) => (nsp.adapter.rooms.get(room)?.size ?? 0) > 0);
-    const avisar = () => nsp.to(ROOMS_MAESTRO).emit(EVENTO);
+    const hayOyentes = () => ROOMS_VIGILADAS.some((room) => (nsp.adapter.rooms.get(room)?.size ?? 0) > 0);
+    const avisar = () => nsp.to(ROOMS_VIGILADAS).emit(EVENTO);
 
     async function revisar() {
         if (revisando) return;
@@ -65,4 +68,4 @@ function crearVigia({ nsp, intervaloMs = 5000, obtenerHuella = huellaMaestros })
     return { iniciar, detener, revisar, cambioPropio, EVENTO };
 }
 
-module.exports = { crearVigia, ROOMS_MAESTRO };
+module.exports = { crearVigia, ROOMS_VIGILADAS, EVENTO };

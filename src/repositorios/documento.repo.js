@@ -4,7 +4,7 @@ const { sql, consulta } = require('../db/ejecutar');
 const parametro = (documento) => ({ documento: [sql.VarChar(255), documento] });
 
 /** Cabecera: datos de programación, destino, observación de la factura y estado actual. */
-async function cabeceraDocumento(documento) {
+async function cabeceraDocumento(documento, { tx } = {}) {
     const filas = await consulta(`
         select top 1 a.documento, a.cliente, a.despacho, a.almacen, a.tip_zona, a.piking, a.cheking,
                convert(varchar, a.fecha, 103) as fecha, concat(a.hora, ':', a.minutos) as hora,
@@ -12,7 +12,7 @@ async function cabeceraDocumento(documento) {
         from tbl01_api_programar a
         left join mst01fac b on b.ndocu = a.documento
         left join tbl01_api_documento_estado e on e.documento = a.documento
-        where a.documento = @documento`, parametro(documento));
+        where a.documento = @documento`, parametro(documento), { tx });
     return filas[0] ?? null;
 }
 

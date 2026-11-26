@@ -52,6 +52,8 @@ app.use('/',express.static(path.join(__dirname,"cuerpo")))
 ////VERSION NUEVA (v2): convive con la actual en /v2 y en el namespace /v2 de socket.io
 const {registrarV2} = require('./src/sockets/v2');
 app.use('/v2',express.static(path.join(__dirname,"public")))
+////librería de código de barras para la hoja de picking (se imprime desde el navegador)
+app.use('/v2/vendor/jsbarcode',express.static(path.join(__dirname,"node_modules","jsbarcode","dist")))
 registrarV2(io);
 
 io.on('connection',(socket)=>{

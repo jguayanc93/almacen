@@ -10,6 +10,12 @@ const maestro = (almacen, salida) => ({
     parametros: { almacen, salida }, etapa: 2,
 });
 
+/** Pantalla de zona (etapa 3): z1 | z2 | z3 | desconocido (Principal) o mym (M&M · Zona única). */
+const zona = (id) => ({
+    ruta: `#/zona/${id}`, modulo: './vistas/zona.js', room: id === 'mym' ? 'zona-mym' : id,
+    parametros: { zona: id }, etapa: 3,
+});
+
 export const MENU = [
     { id: 'inicio', titulo: 'Inicio', icono: 'inicio', ruta: '#/inicio', modulo: './vistas/inicio.js' },
     { id: 'ventanilla', titulo: 'Ventanilla', icono: 'ventanilla', ...maestro('ventanilla', 'G') },
@@ -20,10 +26,10 @@ export const MENU = [
             { id: 'principal-L', titulo: 'Local', ...maestro('principal', 'L') },
             { id: 'principal-P', titulo: 'Provincia', ...maestro('principal', 'P') },
             { separador: 'Zonas' },
-            { id: 'z1', titulo: 'Zona 1', ruta: '#/zona/Z1', etapa: 3 },
-            { id: 'z2', titulo: 'Zona 2', ruta: '#/zona/Z2', etapa: 3 },
-            { id: 'z3', titulo: 'Zona 3', ruta: '#/zona/Z3', etapa: 3 },
-            { id: 'desconocido', titulo: 'Desconocido', ruta: '#/zona/desconocido', etapa: 3 },
+            { id: 'z1', titulo: 'Zona 1', ...zona('z1') },
+            { id: 'z2', titulo: 'Zona 2', ...zona('z2') },
+            { id: 'z3', titulo: 'Zona 3', ...zona('z3') },
+            { id: 'desconocido', titulo: 'Desconocido', ...zona('desconocido') },
         ],
     },
     {
@@ -32,6 +38,8 @@ export const MENU = [
             { id: 'mym-G', titulo: 'General', ...maestro('mym', 'G') },
             { id: 'mym-L', titulo: 'Local', ...maestro('mym', 'L') },
             { id: 'mym-P', titulo: 'Provincia', ...maestro('mym', 'P') },
+            { separador: 'Zonas' },
+            { id: 'zona-mym', titulo: 'Zona única', ...zona('mym') },
         ],
     },
     {

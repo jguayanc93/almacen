@@ -17,6 +17,7 @@ const ESTADOS = [
     [/^NO COMENSADO/, 'No comenzado', 'badge-gris'],
     [/^IMPRESO\s*(.*)$/, 'Impreso', 'badge-azul'],
     [/^PICKING INICIADO\s*(.*)$/, 'Picking iniciado', 'badge-ambar'],
+    [/^ZONA\s+(.+?)\s+TERMINADA/, 'Zona terminada', 'badge-azul'],
     [/^PICKING TERMINADO/, 'Picking terminado', 'badge-verde'],
     [/^CHECKING TERMINADO/, 'Checking terminado', 'badge-verde'],
     [/^CHECK DESPACHO/, 'Check de despacho', 'badge-verde'],
