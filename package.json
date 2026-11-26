@@ -14,7 +14,8 @@
     "test": "node pruebas/correr.js",
     "prueba:servidor": "node pruebas/correr.js servidor",
     "prueba:navegador": "node pruebas/correr.js navegador",
-    "prueba:carga": "node pruebas/carga.js"
+    "prueba:carga": "node pruebas/carga.js",
+    "datos:prueba": "node scripts/datos-de-prueba.js"
   },
   "keywords": [],
   "author": "",

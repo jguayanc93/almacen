@@ -142,11 +142,15 @@ async function existeEnApp(documento) {
  */
 async function facturasLibres(cantidad, { desde = 'recientes', filtro = null, excluir = [] } = {}) {
     const { sql, consulta, ejecutarSP } = r('src/db/ejecutar');
+    // se descartan en la consulta las que ya están en la app (p.ej. las del día de prueba de npm run datos:prueba)
     const candidatas = await consulta(`
-        select top 60 ndocu from mst01fac
-        where cdocu = '01' and flag = '0' and codalm = '01'
-          and fecha >= dateadd(day, -90, (select max(fecha) from mst01fac where cdocu = '01'))
-        order by ndocu ${desde === 'antiguas' ? 'asc' : 'desc'}`);
+        select top 60 f.ndocu from mst01fac f
+        where f.cdocu = '01' and f.flag = '0' and f.codalm = '01'
+          and f.fecha >= dateadd(day, -365, (select max(fecha) from mst01fac where cdocu = '01'))
+          and not exists (select 1 from tbl01_api_programar p where p.documento = f.ndocu)
+          and not exists (select 1 from tbl01_api_documento_estado e where e.documento = f.ndocu)
+          and not exists (select 1 from tbl01_api_despacho_embalados m where m.documento = f.ndocu)
+        order by f.ndocu ${desde === 'antiguas' ? 'asc' : 'desc'}`);
     const elegidas = [];
     for (const { ndocu } of candidatas) {
         if (elegidas.length === cantidad) break;

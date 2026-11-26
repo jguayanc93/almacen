@@ -39,6 +39,23 @@ ADMINISTRADORES=jc,CARLOS,jsantos,LUIS
 - Se recomienda un usuario de SQL Server propio para la app (no `sa`) y cambiar la contraseña de `sa`:
   la anterior quedó en el historial de git.
 
+### Salida de prueba (simulación con la base bdnava08)
+
+Para la simulación con los operarios se usa la base de pruebas: en el `.env` va `DB_NAME=bdnava08`
+(el resto igual). Inicio muestra **Pruebas · bdnava08**. Cuando se pase a producción: cambiar a
+`DB_NAME=bdnava01` y `pm2 restart almacen`.
+
+La base de pruebas ya tiene cargado un día con mucho movimiento (160 documentos reales en todas las
+pantallas y en distintos pasos del flujo). Para armarlo o quitarlo:
+
+```bash
+npm run datos:prueba             # programa ~160 facturas y las avanza en el flujo (o: npm run datos:prueba -- 250)
+npm run datos:prueba -- --quitar # quita lo que creó y restaura las rutas que asignó
+```
+
+Lo creado se anota en `registros/datos-de-prueba.json` de la máquina donde se corrió: `--quitar` se corre
+en esa misma máquina. El script se niega a correr contra producción.
+
 ## Primera puesta en marcha (reemplaza a la versión anterior en el 3006)
 
 ```bash
