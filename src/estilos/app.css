@@ -55,6 +55,13 @@
     .tabla tbody tr:hover {
         @apply bg-indigo-50/60;
     }
+    /* Título de grupo dentro de una tabla (ruta o transportista en Despacho) */
+    .tabla tbody tr.fila-grupo th {
+        @apply border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-700;
+    }
+    .tabla tbody tr.fila-grupo:hover {
+        @apply bg-transparent;
+    }
 
     /* Badges de estado (siempre con texto, no solo color) */
     .badge {

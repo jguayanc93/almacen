@@ -8,6 +8,7 @@
 //  - confirmar pide el número de trabajador.
 const { enTransaccion } = require('../db/ejecutar');
 const repo = require('../repositorios/zonas.repo');
+const tiempos = require('../repositorios/tiempos.repo');
 const { cabeceraDocumento } = require('../repositorios/documento.repo');
 const { CASILLAS, pantallaZona, casillasEnPantalla } = require('../utils/zonas');
 const { formatearHora, tipoComprobante, nombreDespacho, nombreAlmacen } = require('../utils/formato');
@@ -189,6 +190,7 @@ function imprimir({ documento, zona, usuario }) {
         }
         const hoja = await armarHoja({ pantalla, casillas, documento, impresoPor: usuario, tx });
         for (const casilla of pendientes) await repo.marcarImpreso(tx, documento, casilla, usuario);
+        await tiempos.dejarUnaFila(tx, documento); // el SP inserta una fila de tiempos por cada impresión
         return { documento, hoja };
     });
 }

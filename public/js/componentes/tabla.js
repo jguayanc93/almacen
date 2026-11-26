@@ -6,12 +6,13 @@
 //     { titulo: 'Estado', valor: (f) => el('span', { class: 'badge-verde' }, f.estado) },
 //   ],
 //   vacio: 'No hay documentos nuevos',
+//   agrupar: (f) => f.grupo,   // opcional: filas ya ordenadas por grupo → fila de título por grupo
 // });
 // contenedor.append(t.elemento);
 // t.cargando(); ... t.actualizar(filas); ... t.error('No se pudo cargar');
 import { el, vaciar } from '../dom.js';
 
-export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null }) {
+export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, agrupar = null }) {
     const cuerpo = el('tbody');
     const tabla = el('table', { class: 'tabla' },
         titulo ? el('caption', { class: 'sr-only' }, titulo) : null,
@@ -34,15 +35,39 @@ export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null }
         vaciar(cuerpo, filaMensaje(texto, 'text-red-600'));
     }
 
+    const fila = (f, i) => el('tr', {}, columnas.map((c) => el('td', { class: c.clase ?? null }, c.valor(f, i) ?? '')));
+
+    function filaGrupo(nombre, cantidad) {
+        return el('tr', { class: 'fila-grupo' },
+            el('th', { colspan: columnas.length, scope: 'colgroup' },
+                el('span', {}, nombre),
+                el('span', { class: 'ml-2 font-normal normal-case text-slate-500' }, cantidad === 1 ? '1 documento' : `${cantidad} documentos`),
+            ));
+    }
+
     function actualizar(filas = []) {
         tabla.removeAttribute('aria-busy');
         if (!filas.length) {
             vaciar(cuerpo, filaMensaje(vacio, 'text-slate-400'));
             return;
         }
-        vaciar(cuerpo, filas.map((fila, i) =>
-            el('tr', {}, columnas.map((c) => el('td', { class: c.clase ?? null }, c.valor(fila, i) ?? '')))
-        ));
+        if (!agrupar) {
+            vaciar(cuerpo, filas.map(fila));
+            return;
+        }
+        const cantidades = new Map();
+        for (const f of filas) cantidades.set(agrupar(f), (cantidades.get(agrupar(f)) ?? 0) + 1);
+        const nodos = [];
+        let actual;
+        filas.forEach((f, i) => {
+            const grupo = agrupar(f);
+            if (grupo !== actual) {
+                actual = grupo;
+                nodos.push(filaGrupo(grupo, cantidades.get(grupo)));
+            }
+            nodos.push(fila(f, i));
+        });
+        vaciar(cuerpo, nodos);
     }
 
     return { elemento, cargando, error, actualizar };

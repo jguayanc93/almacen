@@ -10,6 +10,12 @@ const maestro = (almacen, salida) => ({
     parametros: { almacen, salida }, etapa: 2,
 });
 
+/** Pantalla de despacho (etapa 4): principal | mym × L | P. */
+const despacho = (almacen, salida) => ({
+    ruta: `#/despacho/${almacen}/${salida}`, modulo: './vistas/despacho.js', room: 'despacho',
+    parametros: { almacen, salida }, etapa: 4,
+});
+
 /** Pantalla de zona (etapa 3): z1 | z2 | z3 | desconocido (Principal) o mym (M&M · Zona única). */
 const zona = (id) => ({
     ruta: `#/zona/${id}`, modulo: './vistas/zona.js', room: id === 'mym' ? 'zona-mym' : id,
@@ -45,10 +51,10 @@ export const MENU = [
     {
         id: 'despacho', titulo: 'Despacho', icono: 'camion',
         hijos: [
-            { id: 'despacho-1-L', titulo: 'Principal Local', ruta: '#/despacho/principal/L', etapa: 4 },
-            { id: 'despacho-1-P', titulo: 'Principal Provincia', ruta: '#/despacho/principal/P', etapa: 4 },
-            { id: 'despacho-8-L', titulo: 'M&M Local', ruta: '#/despacho/mym/L', etapa: 4 },
-            { id: 'despacho-8-P', titulo: 'M&M Provincia', ruta: '#/despacho/mym/P', etapa: 4 },
+            { id: 'despacho-1-L', titulo: 'Principal Local', ...despacho('principal', 'L') },
+            { id: 'despacho-1-P', titulo: 'Principal Provincia', ...despacho('principal', 'P') },
+            { id: 'despacho-8-L', titulo: 'M&M Local', ...despacho('mym', 'L') },
+            { id: 'despacho-8-P', titulo: 'M&M Provincia', ...despacho('mym', 'P') },
         ],
     },
     {

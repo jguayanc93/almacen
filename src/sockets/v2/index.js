@@ -4,9 +4,10 @@ const { crearVigia } = require('../../servicios/vigia');
 const sistema = require('./handlers/sistema');
 const maestro = require('./handlers/maestro');
 const zonas = require('./handlers/zonas');
+const despacho = require('./handlers/despacho');
 
 // Cada módulo de handlers exporta registrar(definirEvento, servicios). Se irán agregando por etapa.
-const MODULOS = [sistema, maestro, zonas];
+const MODULOS = [sistema, maestro, zonas, despacho];
 
 function registrarV2(io) {
     const nsp = io.of('/v2');

@@ -9,6 +9,7 @@ const { huellaDocumentos } = require('../repositorios/maestro.repo');
 const ROOMS_VIGILADAS = [
     'ZONA VENTANILLA', 'ZONA PRINCIPAL', 'ZONA MYM', // maestros
     'ZONA Z1', 'ZONA Z2', 'ZONA Z3', 'ZONA desconocido', 'ZONA MYM UNICA', // zonas
+    'ZONA DESPACHO', // despacho
 ];
 const EVENTO = 'documentos:actualizado';
 

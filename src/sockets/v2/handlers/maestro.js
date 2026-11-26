@@ -1,12 +1,12 @@
 // Eventos de las pantallas maestro (Ventanilla, Almacén Principal, M&M).
-const { listarMaestro, olvidarListas } = require('../../../servicios/maestro.service');
+const { listarMaestro } = require('../../../servicios/maestro.service');
 const { detalleDocumento } = require('../../../servicios/documento.service');
 const { hacerChecking } = require('../../../servicios/checking.service');
 const { documentoValido } = require('../../../utils/formato');
 const { requiereClave } = require('../middlewares/auth');
 const { avisarCambioDocumentos } = require('../avisos');
 
-function registrar(definirEvento, { io, vigia }) {
+function registrar(definirEvento, servicios) {
     // { almacen: 'ventanilla'|'principal'|'mym', salida: 'G'|'L'|'P' } -> { nuevos, estados, checking, conRuta, generado }
     definirEvento('maestro:listar', async ({ payload }) => listarMaestro(payload.almacen, payload.salida));
 
@@ -15,11 +15,9 @@ function registrar(definirEvento, { io, vigia }) {
 
     // { documento, clave } -> { documento, usuario, aDespacho }
     definirEvento('maestro:checking', async ({ payload, usuario }) => {
-        const resultado = await hacerChecking({ documento: documentoValido(payload.documento), usuario });
-        console.log(`[v2] checking ${resultado.documento} registrado por ${usuario}`);
-        olvidarListas();
-        await avisarCambioDocumentos({ io, vigia });
-        return resultado;
+        const r = await hacerChecking({ documento: documentoValido(payload.documento), usuario });
+        await avisarCambioDocumentos(servicios, `checking ${r.documento} registrado por ${usuario}`);
+        return r;
     }, { middlewares: [requiereClave] });
 }
 

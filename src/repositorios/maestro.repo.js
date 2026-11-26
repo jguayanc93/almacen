@@ -58,11 +58,17 @@ async function huellaDocumentos({ tx } = {}) {
                       k.z1_usr, k.z2_usr, k.z3_usr, k.desconocido_usr)), 0)
              from tbl01_api_almacen_documento_piking k
              where k.documento in (select documento from tbl01_api_programar where cheking = 0)) as pickings,
+          (select isnull(checksum_agg(binary_checksum(c.documento, c.checkeado, c.usr, e.embalado, e.em_usr)), 0)
+             from tbl01_api_despacho_checking c
+             inner join tbl01_api_despacho_embalados e on e.documento = c.documento
+             where isnull(e.embalado, 0) = 0) as despacho,
           (select isnull(checksum_agg(binary_checksum(r.codcli, r.dirid, r.dirent, r.zona, r.referencia)), 0)
              from tbl01_api_almacen_rutas r
-             where r.codcli in (select p.cod_cli from tbl01_api_programar p where p.cheking = 0)) as rutas`,
+             where r.codcli in (select p.cod_cli from tbl01_api_programar p
+                                left join tbl01_api_despacho_embalados e on e.documento = p.documento
+                                where isnull(e.embalado, 0) = 0)) as rutas`,
     {}, { tx });
-    return `${fila.n}:${fila.documentos}:${fila.impresos}:${fila.pickings}:${fila.rutas}`;
+    return `${fila.n}:${fila.documentos}:${fila.impresos}:${fila.pickings}:${fila.despacho}:${fila.rutas}`;
 }
 
 module.exports = { listasMaestro, rutasDeDocumentosSinChecking, huellaDocumentos };
