@@ -87,8 +87,11 @@ async function entrarRoom(room) {
     }
 }
 
+// Las rutas aceptan parámetros después de "?" (p.ej. #/opciones/rutas-clientes?documento=F009-0605364).
+// Las vistas los reciben en `consulta`; para cambiarlos sin volver a montar la vista usan history.replaceState.
 async function navegar() {
-    const pantalla = PANTALLAS.find((p) => p.ruta === location.hash);
+    const [ruta, parametros = ''] = location.hash.split('?');
+    const pantalla = PANTALLAS.find((p) => p.ruta === ruta);
     if (!pantalla) {
         location.replace(RUTA_INICIO);
         return;
@@ -108,7 +111,7 @@ async function navegar() {
         const modulo = await import(pantalla.modulo ?? './vistas/pendiente.js');
         if (id !== navegacion) return; // el usuario ya navegó a otra pantalla
         await entrarRoom(pantalla.room ?? null);
-        desmontarActual = modulo.montar(contenedor, { pantalla, pantallas: PANTALLAS }) ?? null;
+        desmontarActual = modulo.montar(contenedor, { pantalla, pantallas: PANTALLAS, consulta: new URLSearchParams(parametros) }) ?? null;
     } catch (e) {
         console.error(e);
         toast.error('No se pudo abrir la pantalla.');

@@ -1,5 +1,6 @@
 // Identificación del operario POR ACCIÓN: el cliente envía payload.clave en cada evento protegido.
 const { buscarUsuarioPorClave } = require('../../../repositorios/usuarios.repo');
+const { esAdministrador, hayAdministradores } = require('../../../utils/permisos');
 const { ErrorApp } = require('./errores');
 
 const MAX_INTENTOS = 5;
@@ -42,4 +43,18 @@ async function requiereClave(ctx) {
     ctx.usuario = usuario;
 }
 
-module.exports = { requiereClave };
+/**
+ * Middleware de evento para las opciones administrativas. Va DESPUÉS de requiereClave:
+ * la clave identifica al operario y aquí se verifica que sea administrador.
+ */
+async function requiereAdmin(ctx) {
+    if (!ctx.usuario) throw new ErrorApp('Ingrese su número de trabajador.', 'CLAVE_REQUERIDA');
+    if (!hayAdministradores()) {
+        throw new ErrorApp('No hay administradores configurados (ADMINISTRADORES en el archivo .env).', 'SIN_ADMINISTRADORES');
+    }
+    if (!esAdministrador(ctx.usuario)) {
+        throw new ErrorApp(`Solo un administrador puede hacer esta acción (${ctx.usuario} no lo es).`, 'SOLO_ADMINISTRADORES');
+    }
+}
+
+module.exports = { requiereClave, requiereAdmin };

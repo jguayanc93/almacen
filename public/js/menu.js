@@ -22,6 +22,20 @@ const zona = (id) => ({
     parametros: { zona: id }, etapa: 3,
 });
 
+/**
+ * Pantalla de Opciones (etapa 5). Comparten la room 'opciones' para enterarse de los cambios.
+ * "Buscar documento", "Modificar despacho" y "Retirar documento" son la misma vista con otra acción a la vista.
+ */
+const opcion = (id, vista, parametros = {}) => ({
+    ruta: `#/opciones/${id}`, modulo: `./vistas/${vista}.js`, room: 'opciones', parametros, etapa: 5,
+});
+
+/** Enlaces entre pantallas (atajos). */
+export const enlaces = {
+    documento: (documento) => `#/opciones/buscar-documento?doc=${encodeURIComponent(documento)}`,
+    asignarRuta: (documento) => `#/opciones/rutas-clientes?documento=${encodeURIComponent(documento)}`,
+};
+
 export const MENU = [
     { id: 'inicio', titulo: 'Inicio', icono: 'inicio', ruta: '#/inicio', modulo: './vistas/inicio.js' },
     { id: 'ventanilla', titulo: 'Ventanilla', icono: 'ventanilla', ...maestro('ventanilla', 'G') },
@@ -60,10 +74,12 @@ export const MENU = [
     {
         id: 'opciones', titulo: 'Opciones', icono: 'ajustes',
         hijos: [
-            { id: 'crear-ruta', titulo: 'Crear ruta', ruta: '#/opciones/crear-ruta', etapa: 5 },
-            { id: 'buscar-factura', titulo: 'Buscar factura', ruta: '#/opciones/buscar-factura', etapa: 5 },
-            { id: 'modificar-despacho', titulo: 'Modificar despacho', ruta: '#/opciones/modificar-despacho', etapa: 5 },
-            { id: 'retirar-almacen', titulo: 'Retirar de almacén', ruta: '#/opciones/retirar-almacen', etapa: 5 },
+            { id: 'buscar-documento', titulo: 'Buscar documento', ...opcion('buscar-documento', 'documento', { accion: null }) },
+            { id: 'modificar-despacho', titulo: 'Modificar despacho', ...opcion('modificar-despacho', 'documento', { accion: 'salida' }) },
+            { id: 'retirar-documento', titulo: 'Retirar documento', ...opcion('retirar-documento', 'documento', { accion: 'retirar' }) },
+            { separador: 'Administración' },
+            { id: 'rutas-clientes', titulo: 'Rutas de clientes', ...opcion('rutas-clientes', 'rutas') },
+            { id: 'usuarios', titulo: 'Usuarios de almacén', ...opcion('usuarios', 'usuarios') },
         ],
     },
 ];

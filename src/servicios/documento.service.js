@@ -24,6 +24,7 @@ async function detalleDocumento(documento) {
         almacen: nombreAlmacen(cabecera.almacen),
         zonas: separarZonas(cabecera.tip_zona),
         estado: cabecera.estado ?? null,
+        retirado: Number(cabecera.retirado) === 1,
         conChecking,
         listoParaChecking: !conChecking && Number(cabecera.piking) === 1,
         ruta: esVentanilla ? null : resolverRuta(rutas),

@@ -58,7 +58,7 @@ async function huellaDocumentos({ tx } = {}) {
                       k.z1_usr, k.z2_usr, k.z3_usr, k.desconocido_usr)), 0)
              from tbl01_api_almacen_documento_piking k
              where k.documento in (select documento from tbl01_api_programar where cheking = 0)) as pickings,
-          (select isnull(checksum_agg(binary_checksum(c.documento, c.checkeado, c.usr, e.embalado, e.em_usr)), 0)
+          (select isnull(checksum_agg(binary_checksum(c.documento, c.checkeado, c.usr, e.embalado, e.em_usr, e.retirar)), 0)
              from tbl01_api_despacho_checking c
              inner join tbl01_api_despacho_embalados e on e.documento = c.documento
              where isnull(e.embalado, 0) = 0) as despacho,

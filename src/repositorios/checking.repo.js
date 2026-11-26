@@ -1,6 +1,7 @@
 // SQL del checking. Usa el mismo SP que la versión actual (jc_documentos_estado_check),
 // pero siempre dentro de una transacción (ver checking.service.js).
 const { sql, ejecutarSP, consulta } = require('../db/ejecutar');
+const { columnaRetirado } = require('./retiro.repo');
 
 /**
  * Lee el documento y lo bloquea (UPDLOCK) hasta el fin de la transacción: si otro checking del mismo
@@ -8,7 +9,7 @@ const { sql, ejecutarSP, consulta } = require('../db/ejecutar');
  */
 async function leerParaChecking(tx, documento) {
     const filas = await consulta(`
-        select p.documento, p.almacen, p.despacho, p.piking, p.cheking, p.tip_zona
+        select p.documento, p.almacen, p.despacho, p.piking, p.cheking, p.tip_zona, ${columnaRetirado('p')} as retirado
         from tbl01_api_programar p with (updlock, rowlock)
         where p.documento = @documento`,
     { documento: [sql.VarChar(255), documento] }, { tx });

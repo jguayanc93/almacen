@@ -1,5 +1,6 @@
 // SQL del detalle de un documento (panel que se abre al hacer clic en un documento). Solo lectura.
 const { sql, consulta } = require('../db/ejecutar');
+const { columnaRetirado } = require('./retiro.repo');
 
 const parametro = (documento) => ({ documento: [sql.VarChar(255), documento] });
 
@@ -8,7 +9,8 @@ async function cabeceraDocumento(documento, { tx } = {}) {
     const filas = await consulta(`
         select top 1 a.documento, a.cliente, a.despacho, a.almacen, a.tip_zona, a.piking, a.cheking,
                convert(varchar, a.fecha, 103) as fecha, concat(a.hora, ':', a.minutos) as hora,
-               a.destino, a.nomdep, a.nompro, a.nomtra, a.nom_ejecutivo, b.observ, e.estado
+               a.destino, a.nomdep, a.nompro, a.nomtra, a.nom_ejecutivo, a.cod_cli, b.observ, e.estado,
+               ${columnaRetirado('a')} as retirado
         from tbl01_api_programar a
         left join mst01fac b on b.ndocu = a.documento
         left join tbl01_api_documento_estado e on e.documento = a.documento
@@ -28,7 +30,7 @@ async function itemsDocumento(documento) {
 /** Direcciones registradas del cliente del documento, con la dirección de la factura. */
 async function rutasDeDocumento(documento) {
     return consulta(`
-        select p.documento, p.destino, r.dirent, r.zona, r.referencia
+        select p.documento, p.destino, r.dirid, r.dirent, r.zona, r.referencia
         from tbl01_api_programar p
         inner join tbl01_api_almacen_rutas r on r.codcli = p.cod_cli
         where p.documento = @documento`, parametro(documento));

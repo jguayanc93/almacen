@@ -10,7 +10,7 @@ import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion, crearBuscador, barraVista } from '../componentes/sincronizacion.js';
 import { documentoYCliente, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
-import { badgeEstado, chipsZonas, crearFiltro } from '../formato.js';
+import { badgeEstado, chipsZonas, crearFiltro, enlaceAsignarRuta } from '../formato.js';
 
 const SIN_RUTA = 'Sin ruta asignada';
 
@@ -32,7 +32,9 @@ export function montar(contenedor, { pantalla }) {
             : [f.departamento, f.provincia].filter(Boolean).join(' · ');
         return el('div', { class: 'min-w-[12rem]' },
             principal ? el('div', { class: 'font-medium text-slate-900' }, principal)
-                : esLocal ? el('span', { class: 'badge-gris cursor-help', title: f.ruta?.motivo ?? '' }, 'Sin ruta') : null,
+                : esLocal ? el('div', { class: 'flex flex-wrap items-center gap-2' },
+                    el('span', { class: 'badge-gris cursor-help', title: f.ruta?.motivo ?? '' }, 'Sin ruta'),
+                    enlaceAsignarRuta(f.documento)) : null,
             f.destino ? el('div', { class: 'max-w-sm truncate text-xs text-slate-500', title: f.destino }, f.destino) : null,
         );
     }

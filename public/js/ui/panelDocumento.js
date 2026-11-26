@@ -2,7 +2,7 @@
 //   abrirDocumento('F009-0605294')
 import { el, vaciar } from '../dom.js';
 import { pedir } from '../api.js';
-import { crearIcono } from '../menu.js';
+import { crearIcono, enlaces } from '../menu.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { badgeEstado, chipsZonas, vistaRuta, vistaTipo } from '../formato.js';
 
@@ -42,6 +42,8 @@ function contenido(d) {
         el('div', { class: 'space-y-2' },
             el('p', { class: 'text-base font-semibold text-slate-900' }, d.cliente),
             el('div', { class: 'flex flex-wrap items-center gap-2' }, vistaTipo(d.tipo), badgeEstado(d.estado), situacion),
+            el('a', { href: enlaces.documento(d.documento), class: 'inline-block text-sm font-semibold text-indigo-700 hover:underline' },
+                'Ver recorrido completo →'),
         ),
         seccion('Programación',
             el('dl', { class: 'grid grid-cols-2 gap-4' },
@@ -49,7 +51,7 @@ function contenido(d) {
                 dato('Despacho', d.despacho),
                 dato('Almacén', d.almacen),
                 dato('Zonas', chipsZonas(d.zonas)),
-                d.ruta ? dato('Ruta', vistaRuta(d.ruta)) : null,
+                d.ruta ? dato('Ruta', vistaRuta(d.ruta, { documento: d.retirado ? null : d.documento })) : null,
                 dato('Ejecutivo', d.ejecutivo),
             ),
         ),
@@ -92,7 +94,11 @@ export function abrirDocumento(documento) {
 
     document.body.append(dialogo);
     abierto = dialogo;
+    // al ir a otra pantalla (p.ej. "Ver recorrido completo" o "Asignar ruta") el panel se cierra
+    const cerrarAlNavegar = () => dialogo.close();
+    window.addEventListener('hashchange', cerrarAlNavegar);
     dialogo.addEventListener('close', () => {
+        window.removeEventListener('hashchange', cerrarAlNavegar);
         dialogo.remove();
         if (abierto === dialogo) abierto = null;
     });

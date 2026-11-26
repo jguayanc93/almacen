@@ -14,7 +14,7 @@ const repo = require('../repositorios/despacho.repo');
 const tiempos = require('../repositorios/tiempos.repo');
 const { resolverRuta, rutasPorDocumento } = require('./rutas');
 const { separarZonas, formatearHora, tipoComprobante } = require('../utils/formato');
-const { ErrorApp } = require('../utils/errores');
+const { ErrorApp, errorRetirado } = require('../utils/errores');
 
 const PANTALLAS = {
     'principal:L': { almacen: '01', alm: 1, despacho: 3, salida: 'L', local: true },
@@ -131,6 +131,7 @@ async function accion({ documento, almacen, salida }, fn) {
 
 function verificar(doc, documento, pantalla) {
     if (!doc) throw new ErrorApp(`No se encontró el documento ${documento}.`, 'NO_ENCONTRADO');
+    if (n(doc.retirado) === 1) throw errorRetirado(documento);
     if (parseInt(doc.almacen, 10) !== pantalla.alm || n(doc.despacho) !== pantalla.despacho) {
         throw new ErrorApp(`${documento} no es de esta pantalla de despacho.`, 'OTRA_PANTALLA');
     }

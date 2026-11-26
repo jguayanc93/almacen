@@ -3,6 +3,7 @@
 // las acciones usan los mismos SP que la versión actual, solo su nivel 1 (el que cambia datos).
 const { sql, ejecutarSP, consulta } = require('../db/ejecutar');
 const { CASILLAS, NOMBRES_CASILLAS } = require('../utils/zonas');
+const { noRetirado, columnaRetirado } = require('./retiro.repo');
 
 const parametroDocumento = (documento) => ({ documento: [sql.VarChar(255), documento] });
 
@@ -18,7 +19,7 @@ function seleccion({ bloquear = false } = {}) {
     return `
         select p.idprogramacion, p.documento, p.cliente, p.despacho, p.almacen, p.tip_zona, p.piking, p.cheking,
                convert(varchar, p.fecha, 103) as fecha, concat(p.hora, ':', p.minutos) as hora,
-               k.cantidad_pick, k.cantidad_conf,
+               k.cantidad_pick, k.cantidad_conf, ${columnaRetirado('p')} as retirado,
                ${COLUMNAS_CASILLAS}
         from tbl01_api_programar p${bloqueo}
         inner join tbl01_api_almacen_documento_impreso i${bloqueo} on i.documento = p.documento
@@ -38,10 +39,10 @@ function agruparCasillas(fila) {
     return { ...documento, casillas };
 }
 
-/** Documentos sin checking de un almacén ('01' Principal, '08' M&M), en orden de programación. */
+/** Documentos sin checking de un almacén ('01' Principal, '08' M&M), en orden de programación. Sin retirados. */
 async function documentosDeAlmacen(almacen) {
     const filas = await consulta(`${seleccion()}
-        where p.cheking = 0 and p.almacen = @almacen
+        where p.cheking = 0 and p.almacen = @almacen and ${noRetirado('p')}
         order by p.idprogramacion`, { almacen: [sql.VarChar(255), almacen] });
     return filas.map(agruparCasillas);
 }

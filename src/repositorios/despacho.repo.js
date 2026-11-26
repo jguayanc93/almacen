@@ -2,6 +2,7 @@
 // Las listas se leen con un SELECT propio (incluye los documentos que aún están en el almacén);
 // las acciones usan los mismos SP que la versión actual, solo su nivel 1.
 const { sql, ejecutarSP, consulta } = require('../db/ejecutar');
+const { noRetirado, columnaRetirado } = require('./retiro.repo');
 
 const filtroPantalla = (almacen, despacho) => ({
     almacen: [sql.VarChar(255), almacen],
@@ -23,6 +24,7 @@ async function documentosDespacho(almacen, despacho) {
         left join tbl01_api_documento_estado s on s.documento = p.documento
         where p.almacen = @almacen and p.despacho = @despacho
           and isnull(e.embalado, 0) = 0 and isnull(c.checkeado, 0) in (0, 1)
+          and ${noRetirado('p')}
         order by p.idprogramacion`, filtroPantalla(almacen, despacho));
 }
 
@@ -41,7 +43,7 @@ async function rutasDespacho(almacen, despacho) {
 async function leerParaDespacho(tx, documento) {
     const filas = await consulta(`
         select p.documento, p.almacen, p.despacho, p.cheking,
-               c.checkeado, c.usr as check_usr, e.embalado, e.em_usr
+               c.checkeado, c.usr as check_usr, e.embalado, e.em_usr, ${columnaRetirado('p')} as retirado
         from tbl01_api_programar p with (updlock, rowlock)
         left join tbl01_api_despacho_checking c with (updlock, rowlock) on c.documento = p.documento
         left join tbl01_api_despacho_embalados e with (updlock, rowlock) on e.documento = p.documento

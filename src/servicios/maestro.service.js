@@ -1,5 +1,6 @@
 // Pantallas maestro: arma las 3 listas (nuevos, tablero de control, checking) listas para mostrar.
 const { listasMaestro, rutasDeDocumentosSinChecking } = require('../repositorios/maestro.repo');
+const { documentosRetirados } = require('../repositorios/retiro.repo');
 const { resolverRuta, rutasPorDocumento } = require('./rutas');
 const { separarZonas, formatearHora, tipoComprobante } = require('../utils/formato');
 const { ErrorApp } = require('../utils/errores');
@@ -26,10 +27,14 @@ function validar(almacen, salida) {
 }
 
 async function construir(conf, salida) {
-    const [listas, rutas] = await Promise.all([
+    const [todas, rutas, retirados] = await Promise.all([
         listasMaestro(conf.despacho, salida),
         conf.conRuta ? rutasDeDocumentosSinChecking(conf.codigoAlmacen) : [],
+        documentosRetirados(),
     ]);
+    // el SP no conoce los retirados (facturas anuladas): se quitan aquí
+    const sinRetirados = (lista) => lista.filter((f) => !retirados.has(f.documento));
+    const listas = { nuevos: sinRetirados(todas.nuevos), estados: sinRetirados(todas.estados), terminados: sinRetirados(todas.terminados) };
     const rutasDe = rutasPorDocumento(rutas);
     const clienteDe = new Map(listas.nuevos.map((f) => [f.documento, f.cliente]));
 

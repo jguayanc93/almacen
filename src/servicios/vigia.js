@@ -12,6 +12,7 @@ const ROOMS_VIGILADAS = [
     'ZONA VENTANILLA', 'ZONA PRINCIPAL', 'ZONA MYM', // maestros
     'ZONA Z1', 'ZONA Z2', 'ZONA Z3', 'ZONA desconocido', 'ZONA MYM UNICA', // zonas
     'ZONA DESPACHO', // despacho
+    'ZONA OPCIONES', // buscar documento, rutas de clientes, usuarios
 ];
 const EVENTO = 'documentos:actualizado';
 

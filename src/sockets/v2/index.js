@@ -6,9 +6,12 @@ const sistema = require('./handlers/sistema');
 const maestro = require('./handlers/maestro');
 const zonas = require('./handlers/zonas');
 const despacho = require('./handlers/despacho');
+const opciones = require('./handlers/opciones');
+const rutas = require('./handlers/rutas');
+const usuarios = require('./handlers/usuarios');
 
 // Cada módulo de handlers exporta registrar(definirEvento, servicios). Se irán agregando por etapa.
-const MODULOS = [sistema, maestro, zonas, despacho];
+const MODULOS = [sistema, maestro, zonas, despacho, opciones, rutas, usuarios];
 
 function registrarV2(io) {
     const nsp = io.of('/v2');

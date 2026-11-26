@@ -7,12 +7,13 @@
 //   ],
 //   vacio: 'No hay documentos nuevos',
 //   agrupar: (f) => f.grupo,   // opcional: filas ya ordenadas por grupo → fila de título por grupo
+//   claseFila: (f) => f.marcada ? 'bg-amber-50' : null,  // opcional: resaltar filas
 // });
 // contenedor.append(t.elemento);
 // t.cargando(); ... t.actualizar(filas); ... t.error('No se pudo cargar');
 import { el, vaciar } from '../dom.js';
 
-export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, agrupar = null }) {
+export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, agrupar = null, claseFila = null }) {
     const cuerpo = el('tbody');
     const tabla = el('table', { class: 'tabla' },
         titulo ? el('caption', { class: 'sr-only' }, titulo) : null,
@@ -35,7 +36,7 @@ export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, 
         vaciar(cuerpo, filaMensaje(texto, 'text-red-600'));
     }
 
-    const fila = (f, i) => el('tr', {}, columnas.map((c) => el('td', { class: c.clase ?? null }, c.valor(f, i) ?? '')));
+    const fila = (f, i) => el('tr', { class: claseFila?.(f) ?? null }, columnas.map((c) => el('td', { class: c.clase ?? null }, c.valor(f, i) ?? '')));
 
     function filaGrupo(nombre, cantidad) {
         return el('tr', { class: 'fila-grupo' },

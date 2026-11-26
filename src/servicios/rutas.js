@@ -22,8 +22,9 @@ function normalizar(texto) {
 const limpiar = (texto) => String(texto ?? '').replace(/\s+/g, ' ').trim();
 
 /**
- * @param {Array<{destino, dirent, zona, referencia}>} filas direcciones del cliente (todas con el mismo destino)
- * @returns {{ asignada: true, zona: string, referencia: string } | { asignada: false, motivo: string }}
+ * @param {Array<{destino, dirent, zona, referencia, dirid?}>} filas direcciones del cliente (todas con el mismo destino)
+ * @returns {{ asignada: true, zona: string, referencia: string, dirid? } | { asignada: false, motivo: string, dirid? }}
+ *   dirid: la dirección registrada que corresponde a la factura (si se encontró y la fila lo trae)
  */
 function resolverRuta(filas) {
     if (!filas || filas.length === 0) {
@@ -51,10 +52,11 @@ function resolverRuta(filas) {
     }
     const zona = limpiar(elegida.zona);
     const referencia = limpiar(elegida.referencia);
+    const direccion = elegida.dirid != null ? { dirid: elegida.dirid } : {};
     if (!zona && !referencia) {
-        return { asignada: false, motivo: 'La dirección está registrada, pero aún no tiene ruta asignada.' };
+        return { asignada: false, motivo: 'La dirección está registrada, pero aún no tiene ruta asignada.', ...direccion };
     }
-    return { asignada: true, zona, referencia };
+    return { asignada: true, zona, referencia, ...direccion };
 }
 
 /** Agrupa las filas de rutas por documento: Map<documento, filas[]>. */

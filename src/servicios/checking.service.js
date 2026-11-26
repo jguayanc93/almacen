@@ -9,7 +9,7 @@
 const { enTransaccion } = require('../db/ejecutar');
 const { leerParaChecking, usuarioDelChecking, aplicarChecking } = require('../repositorios/checking.repo');
 const { separarZonas } = require('../utils/formato');
-const { ErrorApp } = require('../utils/errores');
+const { ErrorApp, errorRetirado } = require('../utils/errores');
 
 // almacén del documento -> valor que espera jc_documentos_estado_check (nivel 2)
 const IDENTIFICADOR_ALMACEN = { 1: '1', 8: '8' };
@@ -20,6 +20,7 @@ const enProceso = new Set();
 async function prepararChecking(tx, documento) {
     const doc = await leerParaChecking(tx, documento);
     if (!doc) throw new ErrorApp(`No se encontró el documento ${documento}.`, 'NO_ENCONTRADO');
+    if (Number(doc.retirado) === 1) throw errorRetirado(documento);
 
     if (Number(doc.cheking) === 1) {
         const usuario = await usuarioDelChecking(tx, documento);

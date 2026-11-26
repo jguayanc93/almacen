@@ -7,4 +7,9 @@ class ErrorApp extends Error {
     }
 }
 
-module.exports = { ErrorApp };
+/** Un documento retirado (factura anulada) ya no se trabaja en ninguna pantalla. */
+function errorRetirado(documento) {
+    return new ErrorApp(`${documento} fue retirado (factura anulada): ya no se trabaja.`, 'RETIRADO');
+}
+
+module.exports = { ErrorApp, errorRetirado };

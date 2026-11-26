@@ -25,6 +25,7 @@ export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
     let otraVez = false;
     let espera = null;
     let reintento = null;
+    let detenido = false;
 
     const indicador = el('p', { class: 'flex items-center gap-2 whitespace-nowrap text-xs text-slate-500 sm:pb-2.5', role: 'status' });
 
@@ -43,6 +44,7 @@ export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
     }
 
     async function cargar() {
+        if (detenido) return;
         if (cargando) { otraVez = true; return; }
         cargando = true;
         clearTimeout(reintento);
@@ -56,10 +58,10 @@ export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
             // se mantiene lo último que se vio y se reintenta solo hasta que vuelva
             if (!hayDatos) alFallarSinDatos?.(e);
             mostrar('error', e.message);
-            reintento = setTimeout(cargar, REINTENTO_MS);
+            if (!detenido) reintento = setTimeout(cargar, REINTENTO_MS);
         } finally {
             cargando = false;
-            if (otraVez) { otraVez = false; cargar(); }
+            if (otraVez && !detenido) { otraVez = false; cargar(); }
         }
     }
 
@@ -73,6 +75,7 @@ export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
     const dejarDeEscuchar = alCambiarConexion((estado) => { if (estado === 'conectado') alAvisarCambio(); });
 
     function detener() {
+        detenido = true;
         socket.off(EVENTO_CAMBIO, alAvisarCambio);
         clearInterval(respaldo);
         clearTimeout(espera);

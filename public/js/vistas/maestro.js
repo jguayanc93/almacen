@@ -29,7 +29,7 @@ export function montar(contenedor, { pantalla }) {
             { titulo: 'Documento', valor: (f) => el('div', {}, vistaTipo(f.tipo), el('div', {}, botonDocumento(f))) },
             { titulo: 'Cliente', valor: (f) => f.cliente, clase: 'min-w-[12rem]' },
             { titulo: 'Zonas', valor: (f) => chipsZonas(f.zonas) },
-            ...(esVentanilla ? [] : [{ titulo: 'Ruta', valor: (f) => vistaRuta(f.ruta) }]),
+            ...(esVentanilla ? [] : [{ titulo: 'Ruta', valor: (f) => vistaRuta(f.ruta, { documento: f.documento }) }]),
         ],
     });
 

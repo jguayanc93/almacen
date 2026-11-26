@@ -12,7 +12,7 @@ const tiempos = require('../repositorios/tiempos.repo');
 const { cabeceraDocumento } = require('../repositorios/documento.repo');
 const { CASILLAS, pantallaZona, casillasEnPantalla } = require('../utils/zonas');
 const { formatearHora, tipoComprobante, nombreDespacho, nombreAlmacen } = require('../utils/formato');
-const { ErrorApp } = require('../utils/errores');
+const { ErrorApp, errorRetirado } = require('../utils/errores');
 
 const n = (valor) => Number(valor) || 0;
 const unicos = (lista) => [...new Set(lista.filter(Boolean))];
@@ -169,6 +169,7 @@ async function accion(documento, zona, fn) {
 
 function verificarDocumento(doc, documento, pantalla) {
     if (!doc) throw new ErrorApp(`No se encontró el documento ${documento}.`, 'NO_ENCONTRADO');
+    if (n(doc.retirado) === 1) throw errorRetirado(documento);
     if (n(doc.cheking) === 1) throw new ErrorApp(`${documento} ya pasó el checking.`, 'YA_CHECKEADO');
     if (parseInt(doc.almacen, 10) !== parseInt(pantalla.almacen, 10)) {
         throw new ErrorApp(`${documento} no es de esta pantalla (almacén ${nombreAlmacen(doc.almacen)}).`, 'OTRO_ALMACEN');

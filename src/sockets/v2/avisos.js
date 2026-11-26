@@ -5,6 +5,10 @@
 const { olvidarListas } = require('../../servicios/maestro.service');
 const { olvidarListasZonas } = require('../../servicios/zonas.service');
 const { olvidarListasDespacho } = require('../../servicios/despacho.service');
+const { EVENTO } = require('../../servicios/vigia');
+const { ROOMS_POR_VISTA } = require('./rooms');
+
+const ROOM_OPCIONES = ROOMS_POR_VISTA.opciones;
 
 // Rooms de la versión actual (mismo listado que rango_zonas.js)
 const ROOMS_VERSION_ACTUAL = [
@@ -30,4 +34,10 @@ async function avisarCambioDocumentos({ io, vigia }, registro) {
     await vigia.cambioPropio();
 }
 
-module.exports = { avisarCambioDocumentos, olvidarTodasLasListas };
+/** Cambio que solo afecta a las pantallas de Opciones (p.ej. usuarios): no recarga maestros ni zonas. */
+function avisarCambioOpciones({ nsp }, registro) {
+    if (registro) console.log(`[v2] ${registro}`);
+    nsp.to(ROOM_OPCIONES).emit(EVENTO);
+}
+
+module.exports = { avisarCambioDocumentos, avisarCambioOpciones, olvidarTodasLasListas };

@@ -10,8 +10,17 @@ if (faltantes.length) {
 
 const BD_PRODUCCION = 'bdnava01';
 
+// Usuarios (campo `usuario` de tbl01_api_almacen_usuarios) que pueden usar las opciones administrativas:
+// rutas, modificar despacho, retirar documentos y usuarios. Separados por coma, sin distinguir mayúsculas.
+const administradores = String(process.env.ADMINISTRADORES ?? '')
+    .split(',').map((u) => u.trim().toLowerCase()).filter(Boolean);
+
 module.exports = {
     puerto: Number(process.env.PORT) || 3001,
+    administradores,
+    // Registro de acciones administrativas (quién retiró un documento, cambió una salida, etc.)
+    archivoRegistroAdmin: process.env.REGISTRO_ADMINISTRACION
+        || path.join(__dirname, '..', '..', 'registros', 'administracion.log'),
     db: {
         server: process.env.DB_SERVER,
         database: process.env.DB_NAME,
