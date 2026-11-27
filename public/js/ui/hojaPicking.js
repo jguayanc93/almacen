@@ -38,19 +38,17 @@ body { color: #000; font: 8pt "Segoe UI", Arial, sans-serif; }
 .datos span { margin-right: 1.2mm; color: #444; font-size: 6pt; text-transform: uppercase; letter-spacing: .05em; }
 .barras svg { display: block; width: 56mm; height: auto; }
 .nota { margin: 1mm 0 0; padding: .5mm 1.5mm; border: 1pt solid #000; font-size: 7.5pt; }
-table { width: 100%; margin-top: 1.5mm; border-collapse: collapse; table-layout: fixed; font-size: var(--letra, 8pt); line-height: 1.15; }
+table { width: 100%; margin-top: 1.5mm; border-collapse: collapse; font-size: var(--letra, 8pt); line-height: 1.15; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 th, td { padding: .35mm 1.2mm; border: .6pt solid #000; vertical-align: middle; text-align: left; }
 th { background: #e8e8e8; font-size: 6.5pt; line-height: 1.2; text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; }
 .seccion td { background: #f2f2f2; font-weight: 700; }
-/* anchos en em: crecen con la letra (20 caracteres de part number y 17 de código de fábrica en una línea) */
+/* los códigos van en una línea y su columna toma el ancho del más largo; la descripción usa el resto */
 .c-marca { width: 2.2em; text-align: center; }
 .caja { display: inline-block; width: .95em; height: .95em; border: 1pt solid #000; vertical-align: -.12em; }
 .c-n { width: 2.6em; text-align: right; color: #444; }
-.c-pn { width: 12.2em; }
-.c-cf { width: 10.6em; }
-.codigo { font-family: Consolas, "Courier New", monospace; overflow-wrap: anywhere; }
+.codigo { font-family: Consolas, "Courier New", monospace; white-space: nowrap; }
 .c-cant { width: 4.6em; text-align: right; }
 td.c-cant { font-size: 1.2em; font-weight: 700; line-height: 1; }
 .recortada .desc { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -141,9 +139,6 @@ function mediaHoja(hoja, JsBarcode, { articulos, desde, numero, de }) {
             el('div', { class: 'barras' }, codigoDeBarras(JsBarcode, hoja.documento)),
         ),
         el('table', {},
-            el('colgroup', {},
-                el('col', { class: 'c-marca' }), el('col', { class: 'c-n' }), el('col', { class: 'c-pn' }),
-                el('col', { class: 'c-cf' }), el('col', {}), el('col', { class: 'c-cant' })),
             el('thead', {}, el('tr', {},
                 el('th', { class: 'c-marca' }, '✓'), el('th', { class: 'c-n' }, '#'), el('th', {}, 'Part number'),
                 el('th', {}, 'Cód. fábrica'), el('th', {}, 'Descripción'), el('th', { class: 'c-cant' }, 'Cant.'),
