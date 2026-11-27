@@ -175,7 +175,7 @@ const { ok, terminar } = u.crearResultados();
 
         // ===== Panel lateral -> recorrido completo =====
         console.log('== Enlace desde el panel de detalle');
-        const mp = await nav.abrir('#/maestro/principal/L');
+        const mp = await nav.abrir('#/maestro/principal/G');
         await esperarTexto(mp, T2);
         await mp.evaluate((doc) => [...document.querySelectorAll('main button.font-mono')].find((x) => x.textContent === doc).click(), T2);
         await mp.waitForSelector('dialog.panel-lateral[open] a', { timeout: 8000 });

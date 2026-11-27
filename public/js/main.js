@@ -8,6 +8,8 @@ import { menuPlegado, plegarMenu, vistaCompacta, usarVistaCompacta } from './ui/
 
 const PANTALLAS = pantallas();
 const RUTA_INICIO = '#/inicio';
+// Pantallas retiradas -> la que las reemplaza (p.ej. una PC que quedó abierta en "Almacén Principal · Local").
+const REEMPLAZOS = [[/^#\/maestro\/(principal|mym)\/[LP]$/, '#/maestro/$1/G']];
 
 const $ = (id) => document.getElementById(id);
 const raiz = document.documentElement;
@@ -149,6 +151,11 @@ async function entrarRoom(room) {
 // Las vistas los reciben en `consulta`; para cambiarlos sin volver a montar la vista usan history.replaceState.
 async function navegar() {
     const [ruta, parametros = ''] = location.hash.split('?');
+    const reemplazo = REEMPLAZOS.find(([patron]) => patron.test(ruta));
+    if (reemplazo) {
+        location.replace(ruta.replace(...reemplazo) + (parametros ? `?${parametros}` : ''));
+        return;
+    }
     const pantalla = PANTALLAS.find((p) => p.ruta === ruta);
     if (!pantalla) {
         location.replace(RUTA_INICIO);

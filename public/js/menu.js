@@ -3,7 +3,10 @@
 //  - room:   vista que se informa al servidor para recibir actualizaciones (ver src/sockets/v2/rooms.js)
 //  - parametros: datos que recibe el módulo de la vista
 
-/** Pantalla maestro: misma vista para Ventanilla, Principal y M&M. */
+/**
+ * Pantalla maestro: misma vista para Ventanilla, Principal y M&M. Principal y M&M solo tienen "General"
+ * (todas sus salidas: Local y Provincia); el servidor todavía acepta 'L' y 'P' por si se vuelven a usar.
+ */
 const maestro = (almacen, salida) => ({
     ruta: `#/maestro/${almacen}/${salida}`, modulo: './vistas/maestro.js', room: almacen,
     parametros: { almacen, salida },
@@ -42,8 +45,6 @@ export const MENU = [
         id: 'principal', titulo: 'Almacén Principal', icono: 'almacen',
         hijos: [
             { id: 'principal-G', titulo: 'General', ...maestro('principal', 'G') },
-            { id: 'principal-L', titulo: 'Local', ...maestro('principal', 'L') },
-            { id: 'principal-P', titulo: 'Provincia', ...maestro('principal', 'P') },
             { separador: 'Zonas' },
             { id: 'z1', titulo: 'Zona 1', ...zona('z1') },
             { id: 'z2', titulo: 'Zona 2', ...zona('z2') },
@@ -55,8 +56,6 @@ export const MENU = [
         id: 'mym', titulo: 'Almacén M&M', icono: 'rayo',
         hijos: [
             { id: 'mym-G', titulo: 'General', ...maestro('mym', 'G') },
-            { id: 'mym-L', titulo: 'Local', ...maestro('mym', 'L') },
-            { id: 'mym-P', titulo: 'Provincia', ...maestro('mym', 'P') },
             { separador: 'Zonas' },
             { id: 'zona-mym', titulo: 'Zona única', ...zona('mym') },
         ],

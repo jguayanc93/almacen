@@ -112,6 +112,18 @@ const { ok, terminar } = u.crearResultados();
         await p.screenshot({ path: `${CAPTURAS}/pantalla-1920-despacho.png` });
         await p.close();
 
+        // ---------- Pantallas retiradas: Local y Provincia de los maestros Principal y M&M ----------
+        console.log('== Maestros solo con "General"');
+        p = await abrirSinPreferencias('#/maestro/principal/L', 1920, 1080);
+        ok((await medir(p)).hash === '#/maestro/principal/G', 'una PC que quedó en "Almacén Principal · Local" pasa a "General"');
+        ok(await p.$$eval('#menu-lateral [data-pantalla]', (ns) => !ns.some((n) => /^(principal|mym)-[LP]$/.test(n.dataset.pantalla))),
+            'el menú ya no tiene Local ni Provincia en Almacén Principal ni en M&M');
+        ok(await p.$$eval('#menu-lateral [data-pantalla^="despacho-"]', (ns) => ns.length === 4), 'Despacho mantiene sus 4 pantallas (Local y Provincia)');
+        await p.goto(`${u.URL_APP}/#/maestro/mym/P`, { waitUntil: 'networkidle0' });
+        await esperar(300);
+        ok((await medir(p)).hash === '#/maestro/mym/G', '"M&M · Provincia" pasa a "M&M · General"');
+        await p.close();
+
         // ---------- Tablet: el menú sigue siendo desplegable (no le afecta el plegado guardado) ----------
         console.log('== Tablet (900px)');
         p = await abrirSinPreferencias('#/inicio', 900, 800);

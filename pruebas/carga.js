@@ -1,6 +1,6 @@
 // Prueba de carga y sincronización: muchos equipos con pantallas distintas abiertas a la vez.
 //   npm run prueba:carga           -> 30 equipos simulados + 4 navegadores Chrome
-//   npm run prueba:carga -- 60     -> 30 + 60 equipos más (en Zona Desconocido, Principal Provincia y Despacho)
+//   npm run prueba:carga -- 60     -> 30 + 60 equipos más (en Zona Desconocido, Principal General y Despacho)
 //
 // Usa 5 facturas temporales que recorren el flujo con acciones REALES (se confirman) y al final se quitan de
 // la app con jc_limpiar_documento_tablas_almacen 'retirar'. Mide cuánto tarda cada pantalla en mostrar cada cambio.
@@ -91,16 +91,16 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
         const maestro = (a, s, n) => dispositivo(n, a, 'maestro:listar', { almacen: a, salida: s });
         const desp = (a, s, n) => dispositivo(n, 'despacho', 'despacho:listar', { almacen: a, salida: s });
         const U = [1, 2, 3].map((i) => zona('desconocido', `desconocido-${i}`));
-        const MP = [1, 2, 3].map((i) => maestro('principal', 'P', `principalP-${i}`));
+        const MP = [1, 2, 3].map((i) => maestro('principal', 'G', `principalG-${i}`));
         const DP = [1, 2, 3].map((i) => desp('principal', 'P', `despachoP-${i}`));
         const otros = [
             ...[1, 2, 3].map((i) => zona('z1', `z1-${i}`)), ...[1, 2, 3].map((i) => zona('z2', `z2-${i}`)),
             ...[1, 2].map((i) => zona('z3', `z3-${i}`)), ...[1, 2].map((i) => zona('mym', `mym-zona-${i}`)),
-            ...[1, 2].map((i) => maestro('principal', 'G', `principalG-${i}`)), maestro('principal', 'L', 'principalL-1'),
+            ...[4, 5, 6].map((i) => maestro('principal', 'G', `principalG-${i}`)),
             ...[1, 2].map((i) => maestro('ventanilla', 'G', `ventanilla-${i}`)), maestro('mym', 'G', 'mymG-1'),
             ...[1, 2].map((i) => desp('principal', 'L', `despachoL-${i}`)), desp('mym', 'L', 'despachoMymL-1'),
             ...[1, 2].map((i) => desp('mym', 'P', `despachoMymP-${i}`)),
-            ...Array.from({ length: EXTRA }, (_, i) => [zona('desconocido', `extra-desc-${i}`), maestro('principal', 'P', `extra-mp-${i}`), desp('principal', 'P', `extra-dp-${i}`)][i % 3]),
+            ...Array.from({ length: EXTRA }, (_, i) => [zona('desconocido', `extra-desc-${i}`), maestro('principal', 'G', `extra-mp-${i}`), desp('principal', 'P', `extra-dp-${i}`)][i % 3]),
         ];
         todos.push(...U, ...MP, ...DP, ...otros);
         const t0c = Date.now();
@@ -115,8 +115,8 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
             navegadores.push(nav);
             return nav.abrir(hash);
         };
-        const [B1, B2, B3, B4] = await Promise.all(['#/zona/desconocido', '#/zona/desconocido', '#/maestro/principal/P', '#/despacho/principal/P'].map(abrirEn));
-        console.log('== 4 navegadores: 2 en Zona Desconocido, 1 en Principal Provincia, 1 en Despacho Principal Provincia');
+        const [B1, B2, B3, B4] = await Promise.all(['#/zona/desconocido', '#/zona/desconocido', '#/maestro/principal/G', '#/despacho/principal/P'].map(abrirEn));
+        console.log('== 4 navegadores: 2 en Zona Desconocido, 1 en Principal General, 1 en Despacho Principal Provincia');
 
         // conexiones a la BD de este proceso (el pool de la app tiene máximo 10)
         muestreo = setInterval(async () => {
@@ -134,12 +134,12 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
         console.log('\n1) El sistema externo programa 5 facturas nuevas (Provincia, zona Desconocido)');
         let t0 = Date.now();
         for (const f of facturas) await u.programar(f, { despacho: 4 });
-        await medir('aparecen en Zona Desconocido, Principal Provincia y Despacho (detecta el vigía, ≤5 s)', t0, [
+        await medir('aparecen en Zona Desconocido, Principal General y Despacho (detecta el vigía, ≤5 s)', t0, [
             ...sims(vistaDesc, (d) => T.every((x) => enZona(d, x) === 'imprimir')),
             ...sims(vistaMP, (d) => T.every((x) => d?.nuevos?.some((f) => f.documento === x))),
             ...sims(vistaDP, (d) => T.every((x) => enDespacho(d, x) === 'porLlegar')),
             ...navs(enDesconocidoNav, T[0], (x) => x.some((y) => y.seccion === 'Por imprimir')),
-            ...navs([['Chrome principalP', B3]], T[0], (x) => x.length > 0),
+            ...navs([['Chrome principalG', B3]], T[0], (x) => x.length > 0),
             ...navs([['Chrome despachoP', B4]], T[0], (x) => x.some((y) => y.seccion === 'Por llegar')),
         ], 12000);
 
@@ -155,7 +155,7 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
             ...sims(vistaMP, (d) => T.slice(0, 3).every((x) => /IMPRESO/.test(filaDe(d, 'estados', x)?.estado ?? ''))),
             ...sims(vistaDP, (d) => T.slice(0, 3).every((x) => /IMPRESO/.test(filaDe(d, 'porLlegar', x)?.estado ?? ''))),
             ...navs(enDesconocidoNav, T[2], (x) => x.some((y) => y.seccion === 'Impresos')),
-            ...navs([['Chrome principalP', B3]], T[0], (x) => x.some((y) => /Impreso/i.test(y.fila))),
+            ...navs([['Chrome principalG', B3]], T[0], (x) => x.some((y) => /Impreso/i.test(y.fila))),
             ...navs([['Chrome despachoP', B4]], T[1], (x) => x.some((y) => /Impreso/i.test(y.fila))),
         ]);
         await esperar(1500);
@@ -185,13 +185,13 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
         const cf = await Promise.all([[U[0], T[0], U1c], [U[1], T[1], U2c], [U[2], T[2], U3c]]
             .map(([d, doc, clave]) => d.pedir('zona:confirmar', { documento: doc, zona: 'desconocido', clave })));
         ok(cf.every((x) => x.ok), 'las 3 confirmaciones respondieron OK');
-        await medir('Principal Provincia los ve "Listo para checking"', t0, [
+        await medir('Principal General los ve "Listo para checking"', t0, [
             ...sims(vistaMP, (d) => T.slice(0, 3).every((x) => filaDe(d, 'checking', x)?.listo === true)),
-            ...navs([['Chrome principalP', B3]], T[0], (x) => x.some((y) => /Listo para checking/i.test(y.fila))),
+            ...navs([['Chrome principalG', B3]], T[0], (x) => x.some((y) => /Listo para checking/i.test(y.fila))),
         ]);
 
         // ===== 5. Checking =====
-        console.log('\n5) El operario de Principal Provincia hace el checking de T1');
+        console.log('\n5) El operario de Principal General hace el checking de T1');
         t0 = Date.now();
         const ck = await MP[0].pedir('maestro:checking', { documento: T[0], clave: U1c });
         ok(ck.ok, `checking OK ${ck.ok ? '' : ck.error?.mensaje}`);
@@ -251,7 +251,7 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
             ...sims(vistaDesc, (d) => enZona(d, T[1]) === null),
             ...sims(vistaMP, (d) => !enMaestro(d, T[1])),
             ...sims(vistaDP, (d) => enDespacho(d, T[1]) === null),
-            ...navs([...enDesconocidoNav, ['Chrome principalP', B3], ['Chrome despachoP', B4]], T[1], (x) => x.length === 0),
+            ...navs([...enDesconocidoNav, ['Chrome principalG', B3], ['Chrome despachoP', B4]], T[1], (x) => x.length === 0),
         ]);
         const tarde = await U[1].pedir('zona:confirmar', { documento: T[1], zona: 'desconocido', clave: U2c });
         ok(tarde.error?.codigo === 'RETIRADO', `el operario que la tenía ya no puede trabajarla: "${tarde.error?.mensaje}"`);
