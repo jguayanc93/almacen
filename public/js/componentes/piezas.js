@@ -12,13 +12,21 @@ export function botonDocumento(fila) {
     }, fila.documento);
 }
 
-/** Documento con el cliente debajo, en letra pequeña. */
-export function documentoYCliente(fila) {
+function armarDocumentoYCliente(fila, anchoCliente) {
     return el('div', { class: 'min-w-0' },
         botonDocumento(fila),
-        fila.cliente ? el('div', { class: 'max-w-xs truncate text-xs text-slate-500', title: fila.cliente }, fila.cliente) : null,
+        fila.cliente ? el('div', { class: `${anchoCliente} truncate text-xs text-slate-500`, title: fila.cliente }, fila.cliente) : null,
     );
 }
+
+/** Documento con el cliente debajo, en letra pequeña. */
+export const documentoYCliente = (fila) => armarDocumentoYCliente(fila, 'max-w-xs');
+
+/**
+ * Igual, para las tablas que van lado a lado en pantallas anchas (2xl): el cliente se acorta más
+ * (completo al pasar el mouse) para que la tabla entre sin desplazarse a los costados.
+ */
+export const documentoYClienteLado = (fila) => armarDocumentoYCliente(fila, 'max-w-xs 2xl:max-w-[13rem]');
 
 /** Contador de la cabecera de una tarjeta; oculto hasta que llegan los datos. */
 export function crearContador() {
@@ -34,10 +42,10 @@ export function actualizarContador(contador, visibles, total, conFiltro) {
 /** Tarjeta con título, descripción, contador y la tabla. */
 export function tarjeta({ titulo, descripcion, contador, tabla }) {
     return el('section', { class: 'tarjeta overflow-hidden' },
-        el('header', { class: 'flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5' },
+        el('header', { class: 'cabecera-tarjeta flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5' },
             el('div', {},
                 el('h2', { class: 'text-base font-semibold text-slate-900' }, titulo),
-                el('p', { class: 'text-xs text-slate-500' }, descripcion),
+                el('p', { class: 'descripcion-tarjeta text-xs text-slate-500' }, descripcion),
             ),
             contador,
         ),

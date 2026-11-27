@@ -7,7 +7,7 @@ import { pedir, pedirConClave } from '../api.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion, crearBuscador, barraVista } from '../componentes/sincronizacion.js';
-import { botonDocumento, documentoYCliente, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
+import { botonDocumento, documentoYClienteLado, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
 import { badgeEstado, chipsZonas, vistaRuta, vistaTipo, crearFiltro } from '../formato.js';
 
 export function montar(contenedor, { pantalla }) {
@@ -37,7 +37,7 @@ export function montar(contenedor, { pantalla }) {
         titulo: 'Tablero de control',
         vacio: 'No hay documentos con zonas pendientes.',
         columnas: [
-            { titulo: 'Documento', valor: documentoYCliente },
+            { titulo: 'Documento', valor: documentoYClienteLado },
             { titulo: 'Estado', valor: (f) => badgeEstado(f.estado) },
         ],
     });
@@ -46,14 +46,14 @@ export function montar(contenedor, { pantalla }) {
         titulo: 'Checking',
         vacio: 'No hay documentos para checking.',
         columnas: [
-            { titulo: 'Documento', valor: documentoYCliente },
+            { titulo: 'Documento', valor: documentoYClienteLado },
             {
                 titulo: 'Situación',
                 valor: (f) => f.listo
                     ? el('span', { class: 'badge-verde' }, 'Listo para checking')
                     : el('span', { class: 'badge-gris', title: 'Aún hay zonas sin confirmar' }, 'Faltan zonas'),
             },
-            { titulo: 'Acción', valor: botonChecking, clase: 'text-right' },
+            { titulo: 'Acción', valor: botonChecking, clase: 'text-right', fija: true },
         ],
     });
     const tablas = [tablaNuevos, tablaEstados, tablaChecking];

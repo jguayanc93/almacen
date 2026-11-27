@@ -9,7 +9,7 @@ import { pedir, pedirConClave } from '../api.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion, crearBuscador, barraVista } from '../componentes/sincronizacion.js';
-import { documentoYCliente, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
+import { documentoYCliente, documentoYClienteLado, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
 import { badgeEstado, chipsZonas, crearFiltro, enlaceAsignarRuta } from '../formato.js';
 
 const SIN_RUTA = 'Sin ruta asignada';
@@ -25,8 +25,11 @@ export function montar(contenedor, { pantalla }) {
     // ---------- Columnas ----------
     const agrupar = (f) => (esLocal && f.grupo !== SIN_RUTA ? `Ruta ${f.grupo}` : f.grupo);
 
-    /** Local: referencia de la ruta + dirección. Provincia: departamento / provincia + dirección. */
-    function lugar(f) {
+    /**
+     * Local: referencia de la ruta + dirección. Provincia: departamento / provincia + dirección.
+     * `lado`: tabla que va lado a lado en pantallas anchas (2xl): la dirección se acorta más (completa al pasar el mouse).
+     */
+    function lugar(f, { lado = false } = {}) {
         const principal = esLocal
             ? (f.ruta?.asignada ? f.ruta.referencia : null)
             : [f.departamento, f.provincia].filter(Boolean).join(' · ');
@@ -35,10 +38,12 @@ export function montar(contenedor, { pantalla }) {
                 : esLocal ? el('div', { class: 'flex flex-wrap items-center gap-2' },
                     el('span', { class: 'badge-gris cursor-help', title: f.ruta?.motivo ?? '' }, 'Sin ruta'),
                     enlaceAsignarRuta(f.documento)) : null,
-            f.destino ? el('div', { class: 'max-w-sm truncate text-xs text-slate-500', title: f.destino }, f.destino) : null,
+            f.destino ? el('div', { class: `max-w-sm truncate text-xs text-slate-500 ${lado ? '2xl:max-w-[16rem]' : ''}`, title: f.destino }, f.destino) : null,
         );
     }
-    const columnaLugar = { titulo: esLocal ? 'Referencia / dirección' : 'Destino', valor: lugar };
+    const tituloLugar = esLocal ? 'Referencia / dirección' : 'Destino';
+    const columnaLugar = { titulo: tituloLugar, valor: (f) => lugar(f) };
+    const columnaLugarLado = { titulo: tituloLugar, valor: (f) => lugar(f, { lado: true }) };
 
     function boton(fila, texto, fn) {
         const ocupado = enProceso.has(fila.documento);
@@ -67,9 +72,9 @@ export function montar(contenedor, { pantalla }) {
         titulo: 'Check de despacho', agrupar,
         vacio: 'No hay documentos esperando el check de despacho.',
         columnas: [
-            { titulo: 'Documento', valor: documentoYCliente },
-            columnaLugar,
-            { titulo: 'Acción', valor: (f) => boton(f, 'Check de despacho', check), clase: 'text-right' },
+            { titulo: 'Documento', valor: documentoYClienteLado },
+            columnaLugarLado,
+            { titulo: 'Acción', valor: (f) => boton(f, 'Check de despacho', check), clase: 'text-right', fija: true },
         ],
     });
 
@@ -77,10 +82,10 @@ export function montar(contenedor, { pantalla }) {
         titulo: 'Por embalar', agrupar,
         vacio: 'No hay documentos por embalar.',
         columnas: [
-            { titulo: 'Documento', valor: documentoYCliente },
-            columnaLugar,
+            { titulo: 'Documento', valor: documentoYClienteLado },
+            columnaLugarLado,
             { titulo: 'Check por', valor: (f) => f.checkPor || '—' },
-            { titulo: 'Acción', valor: (f) => boton(f, 'Embalar', embalar), clase: 'text-right' },
+            { titulo: 'Acción', valor: (f) => boton(f, 'Embalar', embalar), clase: 'text-right', fija: true },
         ],
     });
     const tablas = [tablaPorLlegar, tablaCheck, tablaEmbalar];

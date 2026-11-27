@@ -12,7 +12,7 @@ const { spawnSync } = require('node:child_process');
 
 const GRUPOS = {
     servidor: ['unidad', 'cola', 'zonas', 'despacho', 'eventos', 'opciones'],
-    navegador: ['maestro', 'zonas', 'despacho', 'opciones'],
+    navegador: ['maestro', 'zonas', 'despacho', 'opciones', 'pantalla'],
 };
 
 const pedido = process.argv[2];

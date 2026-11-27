@@ -4,36 +4,52 @@ import { el, vaciar } from './dom.js';
 import { pedir } from './api.js';
 import { toast } from './ui/toast.js';
 import { iniciarIndicadorConexion, alCambiarConexion } from './ui/conexion.js';
+import { menuPlegado, plegarMenu, vistaCompacta, usarVistaCompacta } from './ui/preferencias.js';
 
 const PANTALLAS = pantallas();
 const RUTA_INICIO = '#/inicio';
 
 const $ = (id) => document.getElementById(id);
+const raiz = document.documentElement;
 const menuLateral = $('menu-lateral');
 const fondoMenu = $('menu-fondo');
 const botonMenu = $('boton-menu');
+const botonCompacta = $('boton-compacta');
+const escritorio = window.matchMedia('(min-width: 1024px)'); // mismo corte que "lg" en Tailwind
 
 // ---------- Menú lateral ----------
+// Escritorio: fijo, plegable a una franja de íconos (el botón ☰ lo pliega/despliega y cada PC lo recuerda).
+// Plegado, al tocar un grupo el menú se "asoma" encima del contenido y se vuelve a plegar al elegir pantalla.
+// Móvil/tablet: oculto, el botón ☰ lo abre encima del contenido.
 
 function enlace(item, { hijo = false } = {}) {
     return el('a', {
-        href: item.ruta, class: `menu-enlace ${hijo ? 'pl-11' : ''}`, dataset: { pantalla: item.id },
+        href: item.ruta, class: `menu-enlace ${hijo ? 'pl-11' : ''}`,
+        'aria-label': hijo ? null : item.titulo, // plegado solo se ve el ícono
+        dataset: hijo ? { pantalla: item.id } : { pantalla: item.id, titulo: item.titulo },
     },
         hijo ? null : crearIcono(item.icono),
-        el('span', { class: 'flex-1 truncate' }, item.titulo),
+        el('span', { class: `flex-1 truncate ${hijo ? '' : 'menu-texto'}` }, item.titulo),
     );
 }
 
 function grupo(item) {
     const idLista = `grupo-${item.id}`;
-    const flecha = crearIcono('flecha', 'h-4 w-4 transition-transform');
+    const flecha = crearIcono('flecha', 'menu-texto h-4 w-4 transition-transform');
     const boton = el('button', {
-        type: 'button', class: 'menu-enlace', 'aria-expanded': 'false', 'aria-controls': idLista,
-        dataset: { grupo: item.id },
-        onclick: () => alternarGrupo(boton, lista, flecha),
-    }, crearIcono(item.icono), el('span', { class: 'flex-1 text-left' }, item.titulo), flecha);
+        type: 'button', class: 'menu-enlace', 'aria-expanded': 'false', 'aria-controls': idLista, 'aria-label': item.titulo,
+        dataset: { grupo: item.id, titulo: item.titulo },
+        onclick: () => {
+            if (plegadoEnEscritorio() && !raiz.classList.contains('menu-asomado')) {
+                asomarMenu(true);
+                alternarGrupo(boton, lista, flecha, true);
+            } else {
+                alternarGrupo(boton, lista, flecha);
+            }
+        },
+    }, crearIcono(item.icono), el('span', { class: 'menu-texto flex-1 truncate text-left' }, item.titulo), flecha);
 
-    const lista = el('ul', { id: idLista, class: 'mt-1 space-y-1', hidden: true },
+    const lista = el('ul', { id: idLista, class: 'menu-sublista mt-1 space-y-1', hidden: true },
         item.hijos.map((h) => h.separador
             ? el('li', { class: 'px-11 pt-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500' }, h.separador)
             : el('li', {}, enlace(h, { hijo: true }))),
@@ -54,21 +70,64 @@ function construirMenu() {
 
 function marcarActivo(pantalla) {
     menuLateral.querySelectorAll('[aria-current]').forEach((a) => a.removeAttribute('aria-current'));
+    menuLateral.querySelectorAll('.contiene-activa').forEach((b) => b.classList.remove('contiene-activa'));
     const activo = menuLateral.querySelector(`[data-pantalla="${pantalla.id}"]`);
     if (!activo) return;
     activo.setAttribute('aria-current', 'page');
-    // abrir el grupo que contiene la pantalla activa
+    // abrir el grupo que contiene la pantalla activa (plegado, se resalta el ícono del grupo)
     const lista = activo.closest('ul[id^="grupo-"]');
-    if (lista && lista.hidden) {
-        const boton = menuLateral.querySelector(`[aria-controls="${lista.id}"]`);
-        alternarGrupo(boton, lista, boton.querySelector('svg:last-child'), true);
-    }
+    if (!lista) return;
+    const boton = menuLateral.querySelector(`[aria-controls="${lista.id}"]`);
+    boton.classList.add('contiene-activa');
+    if (lista.hidden) alternarGrupo(boton, lista, boton.querySelector('svg:last-child'), true);
 }
 
 function abrirMenuMovil(abrir) {
     menuLateral.classList.toggle('-translate-x-full', !abrir);
     fondoMenu.hidden = !abrir;
-    botonMenu.setAttribute('aria-expanded', String(abrir));
+    if (!escritorio.matches) botonMenu.setAttribute('aria-expanded', String(abrir));
+}
+
+const plegadoEnEscritorio = () => escritorio.matches && menuPlegado();
+
+/** Plegado: abre el menú completo encima del contenido (true) o lo vuelve a plegar (false). */
+function asomarMenu(asomar) {
+    raiz.classList.toggle('menu-asomado', asomar);
+    actualizarBotonMenu();
+}
+
+/** Texto, estado y ayudas del botón ☰ y de los íconos del menú según el modo actual. */
+function actualizarBotonMenu() {
+    const plegado = plegadoEnEscritorio();
+    let texto;
+    if (escritorio.matches) {
+        texto = plegado ? 'Desplegar menú' : 'Plegar menú';
+        botonMenu.setAttribute('aria-expanded', String(!plegado || raiz.classList.contains('menu-asomado')));
+    } else {
+        texto = 'Abrir menú';
+        botonMenu.setAttribute('aria-expanded', String(!menuLateral.classList.contains('-translate-x-full')));
+    }
+    botonMenu.setAttribute('aria-label', texto);
+    botonMenu.title = texto;
+    // plegado, al pasar el mouse sobre un ícono se ve el nombre
+    menuLateral.querySelectorAll('[data-titulo]').forEach((n) => {
+        if (plegado) n.title = n.dataset.titulo; else n.removeAttribute('title');
+    });
+}
+
+function alternarMenu() {
+    if (escritorio.matches) {
+        plegarMenu(!menuPlegado());
+        actualizarBotonMenu();
+    } else {
+        abrirMenuMovil(menuLateral.classList.contains('-translate-x-full'));
+    }
+}
+
+// ---------- Vista compacta ----------
+
+function actualizarBotonCompacta() {
+    botonCompacta.setAttribute('aria-pressed', String(vistaCompacta()));
 }
 
 // ---------- Navegación ----------
@@ -101,6 +160,7 @@ async function navegar() {
 
     marcarActivo(pantalla);
     abrirMenuMovil(false);
+    asomarMenu(false);
     $('titulo-vista').textContent = pantalla.titulo;
     $('grupo-vista').textContent = pantalla.grupo ?? '';
     document.title = `${pantalla.tituloCompleto} · Almacén`;
@@ -125,9 +185,28 @@ alCambiarConexion((estado) => {
     if (estado === 'conectado' && roomActual) entrarRoom(roomActual);
 });
 
-botonMenu.addEventListener('click', () => abrirMenuMovil(menuLateral.classList.contains('-translate-x-full')));
+actualizarBotonMenu();
+actualizarBotonCompacta();
+escritorio.addEventListener('change', () => { abrirMenuMovil(false); asomarMenu(false); });
+
+botonMenu.addEventListener('click', alternarMenu);
+botonCompacta.addEventListener('click', () => { usarVistaCompacta(!vistaCompacta()); actualizarBotonCompacta(); });
 fondoMenu.addEventListener('click', () => abrirMenuMovil(false));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') abrirMenuMovil(false); });
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    abrirMenuMovil(false);
+    asomarMenu(false);
+});
+// elegir una pantalla cierra el menú móvil / asomado (también si es la misma que ya está abierta)
+menuLateral.addEventListener('click', (e) => {
+    if (!e.target.closest('a')) return;
+    abrirMenuMovil(false);
+    asomarMenu(false);
+});
+// menú asomado: se vuelve a plegar al tocar fuera de él
+document.addEventListener('pointerdown', (e) => {
+    if (raiz.classList.contains('menu-asomado') && !menuLateral.contains(e.target) && !botonMenu.contains(e.target)) asomarMenu(false);
+});
 
 window.addEventListener('hashchange', navegar);
 if (!location.hash) location.replace(RUTA_INICIO);

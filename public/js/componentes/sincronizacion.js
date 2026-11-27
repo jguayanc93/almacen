@@ -106,5 +106,5 @@ export function crearBuscador({ id, etiqueta = 'Buscar por factura o cliente', a
 
 /** Barra superior de las vistas: buscador + indicador de sincronización. */
 export function barraVista(buscador, indicador) {
-    return el('div', { class: 'tarjeta flex flex-col gap-3 p-4 sm:flex-row sm:items-end' }, buscador, indicador);
+    return el('div', { class: 'barra-vista tarjeta flex flex-col gap-3 p-4 sm:flex-row sm:items-end' }, buscador, indicador);
 }

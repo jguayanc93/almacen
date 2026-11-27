@@ -8,7 +8,7 @@ import { pedir, pedirConClave } from '../api.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion, crearBuscador, barraVista } from '../componentes/sincronizacion.js';
-import { botonDocumento, documentoYCliente, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
+import { botonDocumento, documentoYClienteLado, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
 import { imprimirHoja } from '../ui/hojaPicking.js';
 import { vistaTipo, crearFiltro } from '../formato.js';
 
@@ -57,7 +57,7 @@ export function montar(contenedor, { pantalla }) {
             { titulo: 'Documento', valor: (f) => el('div', {}, vistaTipo(f.tipo), el('div', {}, botonDocumento(f))) },
             { titulo: 'Cliente', valor: (f) => f.cliente, clase: 'min-w-[12rem]' },
             { titulo: 'Despacho', valor: (f) => f.despacho },
-            { titulo: 'Acción', valor: (f) => acciones(boton(f, 'Imprimir', imprimir)), clase: 'text-right' },
+            { titulo: 'Acción', valor: (f) => acciones(boton(f, 'Imprimir', imprimir)), clase: 'text-right', fija: true },
         ],
     });
 
@@ -65,10 +65,10 @@ export function montar(contenedor, { pantalla }) {
         titulo: 'Impresos',
         vacio: 'No hay hojas impresas esperando picking.',
         columnas: [
-            { titulo: 'Documento', valor: documentoYCliente },
+            { titulo: 'Documento', valor: documentoYClienteLado },
             { titulo: 'Impreso por', valor: (f) => f.impresoPor || '—' },
             {
-                titulo: 'Acción', clase: 'text-right',
+                titulo: 'Acción', clase: 'text-right', fija: true,
                 valor: (f) => acciones(boton(f, 'Reimprimir', reimprimirHoja, { secundario: true }), boton(f, 'Iniciar picking', iniciarPicking)),
             },
         ],
@@ -78,10 +78,10 @@ export function montar(contenedor, { pantalla }) {
         titulo: 'En picking',
         vacio: 'No hay documentos en picking.',
         columnas: [
-            { titulo: 'Documento', valor: documentoYCliente },
+            { titulo: 'Documento', valor: documentoYClienteLado },
             { titulo: 'Pickeado por', valor: (f) => f.pickeadoPor || '—' },
             { titulo: 'Zonas confirmadas', valor: avance },
-            { titulo: 'Acción', valor: accionPicking, clase: 'text-right' },
+            { titulo: 'Acción', valor: accionPicking, clase: 'text-right', fija: true },
         ],
     });
     const tablas = [tablaImprimir, tablaImpresos, tablaPicking];

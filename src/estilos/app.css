@@ -4,6 +4,16 @@
 @tailwind utilities;
 
 @layer base {
+    /* Letra según el ancho de la pantalla. Todo está en rem: con la letra se ajustan también espacios,
+       anchos y el menú. Monitores de 18,5" (1366×768) → 14px; 20" (1600×900) → 15px; 21,5" (1920×1080) → 16px.
+       Así la letra queda casi del mismo tamaño real en todos los monitores. No afecta a la impresión. */
+    @media screen and (min-width: 1024px) and (max-width: 1679.98px) {
+        html { font-size: 15px; }
+    }
+    @media screen and (min-width: 1024px) and (max-width: 1440px) {
+        html { font-size: 14px; }
+    }
+
     body {
         @apply bg-slate-50 text-slate-800 antialiased;
     }
@@ -42,9 +52,9 @@
                placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30;
     }
 
-    /* Tablas */
+    /* Tablas (border-separate: los bordes son de cada celda y acompañan a la columna fija) */
     .tabla {
-        @apply min-w-full text-left text-sm;
+        @apply min-w-full border-separate border-spacing-0 text-left text-sm;
     }
     .tabla thead th {
         @apply sticky top-0 z-10 bg-slate-100 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600;
@@ -52,15 +62,32 @@
     .tabla tbody td {
         @apply border-t border-slate-100 px-3 py-2 align-middle;
     }
+    /* Fondo de fila sólido (sin peso: el resaltado de claseFila, p.ej. bg-amber-50, lo reemplaza) */
+    :where(.tabla tbody tr) {
+        @apply bg-white;
+    }
     .tabla tbody tr:hover {
-        @apply bg-indigo-50/60;
+        @apply bg-indigo-50;
     }
     /* Título de grupo dentro de una tabla (ruta o transportista en Despacho) */
     .tabla tbody tr.fila-grupo th {
         @apply border-t border-slate-200 bg-slate-50 px-3 py-1.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-700;
     }
     .tabla tbody tr.fila-grupo:hover {
-        @apply bg-transparent;
+        @apply bg-white;
+    }
+    /* Columna fija a la derecha (Acción): el botón siempre a la vista aunque la tabla se desplace a los costados */
+    .tabla .celda-fija {
+        @apply sticky right-0;
+    }
+    .tabla thead th.celda-fija {
+        @apply z-20;
+    }
+    .tabla tbody td.celda-fija {
+        background-color: inherit; /* el de la fila: blanco, resaltado o hover */
+    }
+    .tabla-desborda .tabla .celda-fija {
+        box-shadow: -8px 0 8px -8px rgb(15 23 42 / 0.3);
     }
 
     /* Badges de estado (siempre con texto, no solo color) */
@@ -86,4 +113,83 @@
     .menu-enlace[aria-current='page'] {
         @apply bg-indigo-600 text-white;
     }
+
+    /* Botones de la cabecera (menú, vista compacta) */
+    .boton-cabecera {
+        @apply inline-flex items-center gap-2 rounded-lg p-2 text-sm font-medium text-slate-600 transition hover:bg-slate-100;
+    }
+    .boton-cabecera[aria-pressed='true'] {
+        @apply bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200;
+    }
+}
+
+/*
+ * Menú plegado (solo en pantallas de escritorio; en tablet/móvil el menú ya es desplegable).
+ *   html.menu-plegado              → franja angosta con los íconos
+ *   html.menu-plegado.menu-asomado → el menú completo se abre ENCIMA del contenido (no lo empuja)
+ * Ver js/preferencias.js y js/main.js.
+ */
+@media screen and (min-width: 1024px) {
+    .menu-plegado #menu-lateral {
+        width: 4rem;
+    }
+    .menu-plegado #contenido {
+        padding-left: 4rem;
+    }
+    .menu-plegado.menu-asomado #menu-lateral {
+        @apply w-72 shadow-2xl;
+    }
+    .menu-plegado:not(.menu-asomado) #menu-lateral .menu-texto,
+    .menu-plegado:not(.menu-asomado) #menu-lateral .menu-sublista {
+        display: none;
+    }
+    .menu-plegado:not(.menu-asomado) #menu-cabecera {
+        @apply justify-center px-0;
+    }
+    .menu-plegado:not(.menu-asomado) #menu-navegacion {
+        @apply px-2;
+    }
+    .menu-plegado:not(.menu-asomado) .menu-enlace {
+        @apply justify-center px-0;
+    }
+    /* Plegado no se ven las pantallas de un grupo: se resalta el grupo de la pantalla abierta */
+    .menu-plegado:not(.menu-asomado) .menu-enlace.contiene-activa {
+        @apply bg-indigo-600 text-white;
+    }
+}
+
+/* Vista compacta (botón de la cabecera, se recuerda en cada PC): filas más bajas y sin textos de ayuda,
+   para ver más documentos a la vez. El tamaño de la letra no cambia. */
+.vista-compacta #cabecera {
+    @apply py-1.5;
+}
+.vista-compacta #vista {
+    @apply p-3 sm:px-4;
+}
+.vista-compacta .tabla thead th {
+    @apply py-1.5;
+}
+.vista-compacta .tabla tbody td {
+    @apply py-1;
+}
+.vista-compacta .tabla tbody tr.fila-grupo th {
+    @apply py-1;
+}
+.vista-compacta .tabla .btn-sm {
+    @apply py-1;
+}
+.vista-compacta .cabecera-tarjeta {
+    @apply py-2;
+}
+.vista-compacta .descripcion-tarjeta {
+    display: none;
+}
+.vista-compacta .barra-vista {
+    @apply px-3 py-2;
+}
+.vista-compacta .barra-vista label {
+    @apply sr-only;
+}
+.vista-compacta .barra-vista .campo {
+    @apply py-1.5;
 }

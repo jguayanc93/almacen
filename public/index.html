@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Almacén</title>
     <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+    <script src="js/preferencias.js"></script>
     <link rel="stylesheet" href="css/app.css">
     <script type="module" src="js/main.js"></script>
 </head>
@@ -13,24 +14,24 @@
         Saltar al contenido
     </a>
 
-    <!-- Menú lateral: fijo en escritorio, desplegable en móvil/tablet -->
+    <!-- Menú lateral: en escritorio fijo y plegable (franja de íconos); en móvil/tablet desplegable -->
     <div id="menu-fondo" class="fixed inset-0 z-30 bg-slate-900/50 lg:hidden" hidden></div>
     <aside id="menu-lateral"
-           class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col bg-gradient-to-b from-slate-900 to-slate-800 text-slate-100 transition-transform duration-200 lg:translate-x-0"
+           class="fixed inset-y-0 left-0 z-40 flex w-72 -translate-x-full flex-col overflow-x-hidden bg-gradient-to-b from-slate-900 to-slate-800 text-slate-100 transition-[transform,width] duration-200 lg:translate-x-0"
            aria-label="Menú principal">
-        <div class="flex items-center gap-3 border-b border-slate-700 px-5 py-5">
-            <div class="flex h-10 w-10 items-center justify-center rounded-lg bg-indigo-600 font-bold">A</div>
-            <div>
+        <div id="menu-cabecera" class="flex items-center gap-3 border-b border-slate-700 px-5 py-5">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-indigo-600 font-bold">A</div>
+            <div class="menu-texto whitespace-nowrap">
                 <p class="font-semibold leading-tight">Almacén</p>
                 <p class="text-xs text-slate-400">Logística · Compudiskett</p>
             </div>
         </div>
-        <nav id="menu-navegacion" class="flex-1 overflow-y-auto px-3 py-4"></nav>
+        <nav id="menu-navegacion" class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4"></nav>
     </aside>
 
-    <div class="flex min-h-full flex-col lg:pl-72">
-        <header class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
-            <button id="boton-menu" type="button" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+    <div id="contenido" class="flex min-h-full flex-col transition-[padding] duration-200 lg:pl-72">
+        <header id="cabecera" class="sticky top-0 z-20 flex items-center gap-3 border-b border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:px-6">
+            <button id="boton-menu" type="button" class="boton-cabecera"
                     aria-controls="menu-lateral" aria-expanded="false" aria-label="Abrir menú">
                 <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
@@ -38,6 +39,11 @@
                 <p id="grupo-vista" class="truncate text-xs font-medium text-slate-500"></p>
                 <h1 id="titulo-vista" class="truncate text-lg font-semibold text-slate-900">Almacén</h1>
             </div>
+            <button id="boton-compacta" type="button" class="boton-cabecera" aria-pressed="false"
+                    title="Vista compacta: filas más bajas para ver más documentos a la vez (se recuerda en esta PC)">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16M4 9.7h16M4 14.3h16M4 19h16"/></svg>
+                <span class="hidden xl:inline">Vista compacta</span>
+            </button>
             <div id="indicador-conexion" class="flex items-center gap-2 text-sm text-slate-600" role="status"></div>
         </header>
 

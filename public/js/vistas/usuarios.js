@@ -49,7 +49,7 @@ export function montar(contenedor) {
             { titulo: 'Usuario', valor: (u) => el('span', { class: 'font-mono' }, u.usuario) },
             { titulo: 'Rol', valor: (u) => (u.esAdmin ? el('span', { class: 'badge-azul' }, 'Administrador') : el('span', { class: 'badge-gris' }, 'Operario')) },
             {
-                titulo: 'Acciones', clase: 'text-right',
+                titulo: 'Acciones', clase: 'text-right', fija: true,
                 valor: (u) => el('div', { class: 'flex justify-end gap-2' },
                     el('button', { type: 'button', class: 'btn-secundario btn-sm', onclick: () => editar(u) }, 'Editar'),
                     el('button', { type: 'button', class: 'btn-secundario btn-sm text-red-700 hover:bg-red-50', onclick: () => eliminar(u) }, 'Eliminar'),
