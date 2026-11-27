@@ -127,9 +127,9 @@ async function armarHoja({ pantalla, casillas, documento, impresoPor, reimpresio
         despacho: nombreDespacho(cabecera.despacho),
         almacen: nombreAlmacen(cabecera.almacen),
         transportista: cabecera.nomtra,
-        observacion: cabecera.observ,
         articulos: elegidos.map((a) => ({
             codigo: a.codi,
+            partNumber: a.partNumber ?? '',
             codigoFabrica: a.codf ?? '',
             descripcion: a.descr,
             cantidad: a.cant,

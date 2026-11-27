@@ -75,7 +75,9 @@ const fila = async (doc) => (await enTx(`select p.piking, i.*, k.z2_pick, k.desc
         await prueba('reimprimir una hoja ya impresa', async () => {
             const x = await zonas.reimprimir({ documento: impreso, zona: 'desconocido' });
             assert.equal(x.hoja.reimpresion, true); assert.ok(x.hoja.articulos.length > 0);
-            return `${x.hoja.articulos.length} artículos, impresa por "${x.hoja.impresoPor}"`;
+            assert.ok(x.hoja.articulos.every((a) => typeof a.partNumber === 'string'), 'cada artículo trae su part number (Usr_001)');
+            const conPn = x.hoja.articulos.filter((a) => a.partNumber).length;
+            return `${x.hoja.articulos.length} artículos (${conPn} con part number), impresa por "${x.hoja.impresoPor}"`;
         });
         await prueba('reimprimir algo no impreso -> NO_IMPRESO', () => rechaza(zonas.reimprimir({ documento: z2, zona: 'z2' }), 'NO_IMPRESO'));
 

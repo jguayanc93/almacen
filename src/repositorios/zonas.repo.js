@@ -54,12 +54,20 @@ async function leerDocumento(documento, { tx } = {}) {
     return filas[0] ? agruparCasillas(filas[0]) : null;
 }
 
-/** Artículos del documento con su zona según el mapa producto→zona ('' = desconocido). */
+/**
+ * Artículos del documento con su zona según el mapa producto→zona ('' = desconocido) y su part number
+ * (campo Usr_001 del maestro de productos del ERP, solo lectura): primero el de prd0101 (Principal), que es el
+ * más completo, y si está vacío el de prd0108 (M&M). NOLOCK: el ERP actualiza esas tablas en cada venta (stock)
+ * y la hoja se arma dentro de la cola de transacciones; un part number no necesita lectura bloqueante.
+ */
 async function articulosConZona(documento, { tx } = {}) {
     return consulta(`
-        select d.item, d.codi, d.descr, d.cant, z.codf, isnull(rtrim(z.zona), '') as zona
+        select d.item, d.codi, d.descr, d.cant, z.codf, isnull(rtrim(z.zona), '') as zona,
+            coalesce(nullif(rtrim(p1.Usr_001), ''), nullif(rtrim(p8.Usr_001), ''), '') as partNumber
         from dtl01fac d
         left join tbl01_api_almacen_zonas z on z.codi = d.codi
+        left join prd0101 p1 with (nolock) on p1.codi = d.codi
+        left join prd0108 p8 with (nolock) on p8.codi = d.codi
         where d.ndocu = @documento and left(d.codi, 4) <> '0303'
         order by d.item`, parametroDocumento(documento), { tx });
 }

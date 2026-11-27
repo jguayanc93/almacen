@@ -1,5 +1,5 @@
 // Zonas en Chrome: imprimir la hoja de picking (iframe + código de barras), sincronización con otra
-// ventana, hoja A4 en PDF y que los datos se muestren como texto (sin interpretar HTML).
+// ventana, hoja en media A4 (PDF) con hasta 25 artículos y que los datos se muestren como texto (sin interpretar HTML).
 // 2 facturas temporales (Zona 2; Desconocido ya impresa). Las acciones se deshacen.
 const u = require('../util');
 const { r, V, CAPTURAS, URL_APP, esperar } = u;
@@ -57,23 +57,52 @@ const { ok, terminar } = u.crearResultados();
         for (let i = 0; i < 40 && !cambio; i++) { await esperar(100); cambio = (await sync(b)) !== antesB; }
         ok(cambio, `la otra ventana se actualizó sola (${await sync(b)})`);
 
-        // hoja A4 con datos "peligrosos": deben verse como texto
+        // hoja de picking: media A4, Part number en lugar de Código, sin artículos/unidades/observación en la cabecera
         const { hoja } = await zonas.reimprimir({ documento: docImpreso, zona: 'desconocido' });
-        hoja.observacion = `<img src=x onerror="window.__xss=1"> $& $' 100% <b>negrita</b> & "comillas"`;
         const h = await nav.navegador.newPage();
         await h.goto(`${URL_APP}/`, { waitUntil: 'networkidle0' });
-        await h.evaluate(async (datos) => {
+        /** Escribe la hoja en la página (sin los estilos de la app) y devuelve lo que eligió el ajuste a media A4. */
+        const escribir = (datos) => h.evaluate(async (d) => {
             document.head.querySelectorAll('link[rel="stylesheet"], style').forEach((n) => n.remove());
             const m = await import('/js/ui/hojaPicking.js');
-            await m.escribirHoja(document, datos);
-        }, hoja);
+            await m.escribirHoja(document, d);
+            return [...document.querySelectorAll('.hoja')].map((s) => ({ ...s.dataset, filas: s.querySelectorAll('tbody tr').length }));
+        }, datos);
+        const MEDIA_A4_MM = 148.5;
+
+        let medidas = await escribir(hoja);
         await h.emulateMediaType('print');
         await h.setViewport({ width: 794, height: 1123 });
         await h.screenshot({ path: `${CAPTURAS}/hoja-picking.png` });
-        await h.pdf({ path: `${CAPTURAS}/hoja-picking.pdf`, format: 'A4', printBackground: true });
-        const texto = await h.evaluate(() => document.body.innerText);
-        ok(texto.includes('<img src=x') && texto.includes("$& $'"), 'la observación se muestra como texto literal');
-        ok(await h.evaluate(() => !document.querySelector('main img') && !window.__xss), 'no se creó ninguna etiqueta desde los datos');
+        await h.pdf({ path: `${CAPTURAS}/hoja-picking.pdf`, format: 'A4', printBackground: true, preferCSSPageSize: true });
+        await h.emulateMediaType('screen');
+        let texto = await h.evaluate(() => document.body.innerText);
+        ok(medidas.length === 1 && Number(medidas[0].altoMm) <= MEDIA_A4_MM, `hoja real en media A4 (${medidas[0].altoMm} mm, letra ${medidas[0].letra} pt)`);
+        ok(/part number/i.test(texto) && !/\bc[óo]digo\b/i.test(texto), 'columna "Part number" en lugar de "Código"');
+        ok(!/art[íi]culos|observaci[óo]n/i.test(texto) && (texto.match(/unidades/gi) ?? []).length === 1 && /total de unidades/i.test(texto),
+            'cabecera sin artículos, unidades ni observación (queda el total al pie)');
+        const [pn] = hoja.articulos.map((x) => x.partNumber).filter(Boolean);
+        ok(!pn || texto.includes(pn), `muestra el part number del ERP (${pn ?? 'sin part number'})`);
+
+        // peor caso: 25 artículos (máximo de una factura) con textos largos -> media A4, sin cortar
+        const largo = (i) => ({ codigo: `0000-${i}`, partNumber: `PN-LARGO-${String(i).padStart(2, '0')}-ABCDEFGH`, codigoFabrica: 'FDPCMGV2850W12PWR',
+            descripcion: `PSU COOLER MASTER MWE GOLD V2 FM 850W 12VHPWR A/US CABLE MPE-8501-AFAAG-3U2 ITEM ${i}`.slice(0, 80), cantidad: 10, seccion: null });
+        const h25 = { ...hoja, articulos: Array.from({ length: 25 }, (_, i) => largo(i + 1)) };
+        medidas = await escribir(h25);
+        ok(medidas.length === 1 && medidas[0].filas === 25 && Number(medidas[0].altoMm) <= MEDIA_A4_MM && medidas[0].excede === undefined,
+            `25 artículos con textos largos entran en media A4 (${medidas[0].altoMm} mm, letra ${medidas[0].letra} pt, ${medidas[0].recortada === 'true' ? 'descripción cortada' : 'sin cortar'})`);
+        await h.screenshot({ path: `${CAPTURAS}/hoja-picking-25.png` });
+        // por si acaso: más de 25 siguen en otra media hoja
+        medidas = await escribir({ ...hoja, articulos: Array.from({ length: 30 }, (_, i) => largo(i + 1)) });
+        ok(medidas.length === 2 && medidas[0].filas === 25 && medidas[1].filas === 5 && medidas.every((m) => Number(m.altoMm) <= MEDIA_A4_MM),
+            'más de 25 artículos: siguen en una segunda media hoja');
+
+        // datos "peligrosos": deben verse como texto
+        const peligroso = `<img src=x onerror="window.__xss=1"> $& $' 100% <b>negrita</b> & "comillas"`;
+        await escribir({ ...hoja, cliente: peligroso, articulos: [{ ...hoja.articulos[0], descripcion: peligroso, partNumber: '<b>PN</b>' }] });
+        texto = await h.evaluate(() => document.body.innerText);
+        ok(texto.includes('<img src=x') && texto.includes("$& $'") && texto.includes('<b>PN</b>'), 'cliente, descripción y part number se muestran como texto literal');
+        ok(await h.evaluate(() => !document.querySelector('main img, main b:not(.total b)') && !window.__xss), 'no se creó ninguna etiqueta desde los datos');
         ok(nav.errores.length === 0, `sin errores en el navegador ${nav.errores.length ? JSON.stringify(nav.errores.slice(0, 5)) : ''}`);
 
         const [{ n }] = await ejecutar.consulta('select count(*) n from tbl01_api_almacen_documento_impreso where documento=@d and z2_imp=0', { d: V(docZ2) });
