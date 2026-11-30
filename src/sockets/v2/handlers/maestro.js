@@ -7,7 +7,7 @@ const { requiereClave } = require('../middlewares/auth');
 const { avisarCambioDocumentos } = require('../avisos');
 
 function registrar(definirEvento, servicios) {
-    // { almacen: 'ventanilla'|'principal'|'mym', salida: 'G'|'L'|'P' } -> { nuevos, estados, checking, conRuta, generado }
+    // { almacen: 'ventanilla'|'principal'|'mym', salida: 'G'|'L'|'P' } -> { documentos, conRuta, generado }
     definirEvento('maestro:listar', async ({ payload }) => listarMaestro(payload.almacen, payload.salida));
 
     // { documento } -> cabecera, destino, ruta y artículos

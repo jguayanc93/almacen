@@ -14,7 +14,7 @@
 // t.cargando(); ... t.actualizar(filas); ... t.error('No se pudo cargar');
 import { el, vaciar } from '../dom.js';
 
-export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, agrupar = null, claseFila = null }) {
+export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, agrupar: agruparFijo = null, claseFila = null }) {
     const claseCelda = (c) => [c.clase, c.fija ? 'celda-fija' : null].filter(Boolean).join(' ') || null;
     const cuerpo = el('tbody');
     const tabla = el('table', { class: 'tabla' },
@@ -56,10 +56,13 @@ export function crearTabla({ columnas, vacio = 'Sin registros.', titulo = null, 
             ));
     }
 
-    function actualizar(filas = []) {
+    /** opciones (para esta vez): { vacio, agrupar } reemplazan a los de crearTabla; agrupar: null = sin grupos. */
+    function actualizar(filas = [], opciones = {}) {
+        const mensajeVacio = opciones.vacio ?? vacio;
+        const agrupar = 'agrupar' in opciones ? opciones.agrupar : agruparFijo;
         tabla.removeAttribute('aria-busy');
         if (!filas.length) {
-            vaciar(cuerpo, filaMensaje(vacio, 'text-slate-400'));
+            vaciar(cuerpo, filaMensaje(mensajeVacio, 'text-slate-400'));
             return;
         }
         if (!agrupar) {

@@ -51,7 +51,7 @@ function dispositivo(nombre, vista, evento, payload) {
 const enZona = (datos, doc) => ['imprimir', 'impresos', 'picking'].find((l) => datos?.[l]?.some((f) => f.documento === doc)) ?? null;
 const enDespacho = (datos, doc) => ['porLlegar', 'check', 'embalar'].find((l) => datos?.[l]?.some((f) => f.documento === doc)) ?? null;
 const filaDe = (datos, lista, doc) => datos?.[lista]?.find((f) => f.documento === doc);
-const enMaestro = (d, doc) => [...(d?.nuevos ?? []), ...(d?.estados ?? []), ...(d?.checking ?? [])].some((f) => f.documento === doc);
+const enMaestro = (d, doc) => (d?.documentos ?? []).some((f) => f.documento === doc);
 
 // navegador real: sección (título h2) y texto de la fila donde aparece el documento
 const ubicar = (p, doc) => p.evaluate((doc) => [...document.querySelectorAll('main button.font-mono')]
@@ -136,7 +136,7 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
         for (const f of facturas) await u.programar(f, { despacho: 4 });
         await medir('aparecen en Zona Desconocido, Principal General y Despacho (detecta el vigía, ≤5 s)', t0, [
             ...sims(vistaDesc, (d) => T.every((x) => enZona(d, x) === 'imprimir')),
-            ...sims(vistaMP, (d) => T.every((x) => d?.nuevos?.some((f) => f.documento === x))),
+            ...sims(vistaMP, (d) => T.every((x) => enMaestro(d, x))),
             ...sims(vistaDP, (d) => T.every((x) => enDespacho(d, x) === 'porLlegar')),
             ...navs(enDesconocidoNav, T[0], (x) => x.some((y) => y.seccion === 'Por imprimir')),
             ...navs([['Chrome principalG', B3]], T[0], (x) => x.length > 0),
@@ -152,7 +152,7 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
         ok(imp.every((x) => x.ok), `las 3 impresiones respondieron OK en ${Date.now() - t0} ms ${imp.filter((x) => !x.ok).map((x) => x.error?.mensaje).join(' | ')}`);
         await medir('los 3 pasan a "Impresos" y el estado se ve en Principal y Despacho', t0, [
             ...sims(vistaDesc, (d) => T.slice(0, 3).every((x) => enZona(d, x) === 'impresos')),
-            ...sims(vistaMP, (d) => T.slice(0, 3).every((x) => /IMPRESO/.test(filaDe(d, 'estados', x)?.estado ?? ''))),
+            ...sims(vistaMP, (d) => T.slice(0, 3).every((x) => filaDe(d, 'documentos', x)?.zonas.some((z) => z.paso === 'impreso'))),
             ...sims(vistaDP, (d) => T.slice(0, 3).every((x) => /IMPRESO/.test(filaDe(d, 'porLlegar', x)?.estado ?? ''))),
             ...navs(enDesconocidoNav, T[2], (x) => x.some((y) => y.seccion === 'Impresos')),
             ...navs([['Chrome principalG', B3]], T[0], (x) => x.some((y) => /Impreso/i.test(y.fila))),
@@ -186,8 +186,8 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
             .map(([d, doc, clave]) => d.pedir('zona:confirmar', { documento: doc, zona: 'desconocido', clave })));
         ok(cf.every((x) => x.ok), 'las 3 confirmaciones respondieron OK');
         await medir('Principal General los ve "Listo para checking"', t0, [
-            ...sims(vistaMP, (d) => T.slice(0, 3).every((x) => filaDe(d, 'checking', x)?.listo === true)),
-            ...navs([['Chrome principalG', B3]], T[0], (x) => x.some((y) => /Listo para checking/i.test(y.fila))),
+            ...sims(vistaMP, (d) => T.slice(0, 3).every((x) => filaDe(d, 'documentos', x)?.etapa === 'listo')),
+            ...navs([['Chrome principalG', B3]], T[0], (x) => x.some((y) => /Hacer checking/i.test(y.fila))),
         ]);
 
         // ===== 5. Checking =====

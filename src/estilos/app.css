@@ -100,6 +100,54 @@
     .badge-ambar { @apply badge bg-amber-100 text-amber-800; }
     .badge-rojo { @apply badge bg-red-100 text-red-800; }
 
+    /* Maestros: avance de una zona (color + ícono + texto) */
+    .paso-zona {
+        @apply inline-flex flex-col rounded-lg border px-2 py-1 text-xs leading-tight;
+    }
+    .paso-zona .paso-nombre {
+        @apply flex items-center gap-1 whitespace-nowrap font-semibold;
+    }
+    .paso-zona .paso-detalle {
+        @apply mt-0.5 whitespace-nowrap text-[11px];
+    }
+    .paso-imprimir { @apply border-slate-200 bg-slate-50 text-slate-600; }
+    .paso-impreso { @apply border-indigo-200 bg-indigo-50 text-indigo-800; }
+    .paso-picking { @apply border-amber-300 bg-amber-50 text-amber-900; }
+    .paso-confirmado { @apply border-emerald-300 bg-emerald-50 text-emerald-800; }
+
+    /* Maestros: salida abreviada (V Ventanilla, L Local, P Provincia) */
+    .salida {
+        @apply inline-flex h-6 w-6 shrink-0 cursor-help items-center justify-center rounded-md text-xs font-bold;
+    }
+    .salida-V { @apply bg-slate-200 text-slate-800; }
+    .salida-L { @apply bg-cyan-100 text-cyan-800; }
+    .salida-P { @apply bg-violet-100 text-violet-800; }
+
+    /* Maestros: documento listo para checking (fondo verde suave y franja a la izquierda) */
+    .tabla tbody tr.fila-lista {
+        @apply bg-emerald-50;
+    }
+    .tabla tbody tr.fila-lista:hover {
+        @apply bg-emerald-100;
+    }
+    .tabla tbody tr.fila-lista td:first-child {
+        box-shadow: inset 3px 0 0 theme('colors.emerald.500');
+    }
+
+    /* Filtros con contador (botones que se quedan marcados) */
+    .filtro-etapa {
+        @apply inline-flex items-center gap-2 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100;
+    }
+    .filtro-etapa .cantidad {
+        @apply rounded-full bg-slate-100 px-1.5 text-[11px] text-slate-700;
+    }
+    .filtro-etapa[aria-pressed='true'] {
+        @apply border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700;
+    }
+    .filtro-etapa[aria-pressed='true'] .cantidad {
+        @apply bg-white/20 text-white;
+    }
+
     /* Panel lateral (detalle de documento): <dialog> pegado a la derecha, a toda la altura */
     .panel-lateral {
         @apply fixed inset-y-0 right-0 m-0 ml-auto h-full max-h-full w-full max-w-lg border-l border-slate-200 bg-white p-0 shadow-2xl
@@ -192,4 +240,17 @@
 }
 .vista-compacta .barra-vista .campo {
     @apply py-1.5;
+}
+.vista-compacta .barra-filtros {
+    @apply py-1.5;
+}
+/* el avance de cada zona en una sola línea: "Zona 2 · En picking · LUIS" */
+.vista-compacta .paso-zona {
+    @apply flex-row items-center gap-1 py-0.5;
+}
+.vista-compacta .paso-zona .paso-detalle {
+    @apply mt-0;
+}
+.vista-compacta .paso-zona .paso-detalle::before {
+    content: '· ';
 }

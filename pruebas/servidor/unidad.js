@@ -6,7 +6,7 @@ const { sql, consulta, ejecutarSP } = r('src/db/ejecutar');
 const { obtenerPool } = r('src/db/pool');
 const { resolverRuta } = r('src/servicios/rutas');
 const { formatearHora, separarZonas, documentoValido } = r('src/utils/formato');
-const { listarMaestro } = r('src/servicios/maestro.service');
+const { listarMaestro, pasoDeCasilla, zonasDelDocumento } = r('src/servicios/maestro.service');
 const { detalleDocumento } = r('src/servicios/documento.service');
 const { prepararChecking } = r('src/servicios/checking.service');
 const { aplicarChecking } = r('src/repositorios/checking.repo');
@@ -37,19 +37,46 @@ const { prueba, terminar } = u.crearResultados();
     await prueba('ruta: dirección no registrada', () => assert.match(resolverRuta([{ destino: 'A', dirent: 'B', zona: 'X', referencia: 'Y' }]).motivo, /no está registrada/));
     await prueba('ruta: sin filas', () => assert.equal(resolverRuta(undefined).asignada, false));
 
-    console.log('== listas del maestro vs SP (sin los retirados)');
+    console.log('== avance por zona del maestro');
+    const casilla = (imp, pick = 0, conf = 0, impUsr = '', pickUsr = '') => ({ marcada: 1, imp, pick, conf, impUsr, pickUsr });
+    const sinMarcar = { marcada: 0, imp: 0, pick: 0, conf: 0, impUsr: '', pickUsr: '' };
+    await prueba('paso de una zona', () => {
+        assert.deepEqual([casilla(0), casilla(1), casilla(2, 1), casilla(2, 1, 1)].map(pasoDeCasilla), ['imprimir', 'impreso', 'picking', 'confirmado']);
+    });
+    await prueba('Principal: una entrada por zona, con quién hizo el paso', () => {
+        const doc = { almacen: '01', casillas: { z1: sinMarcar, z2: casilla(1, 0, 0, 'ANA'), z3: sinMarcar, desconocido: casilla(2, 1, 1, 'ANA', 'LUIS') } };
+        assert.deepEqual(zonasDelDocumento(doc), [
+            { id: 'z2', nombre: 'Zona 2', paso: 'impreso', usuario: 'ANA' },
+            { id: 'desconocido', nombre: 'Desconocido', paso: 'confirmado', usuario: 'LUIS' },
+        ]);
+    });
+    await prueba('M&M: una sola "Zona única" con el paso más atrasado', () => {
+        const doc = { almacen: '08', casillas: { z1: sinMarcar, z2: casilla(2, 1, 0, 'ANA', 'LUIS'), z3: sinMarcar, desconocido: casilla(1, 0, 0, 'ANA') } };
+        assert.deepEqual(zonasDelDocumento(doc), [{ id: 'unica', nombre: 'Zona única', paso: 'impreso', usuario: 'ANA' }]);
+    });
+
+    console.log('== lista del maestro vs SP jc_documentos_maestro (mismos documentos, sin los retirados)');
     const retirados = await documentosRetirados();
     for (const [almacen, despacho, salidas] of [['ventanilla', 0, ['G']], ['principal', 1, ['G', 'L', 'P']], ['mym', 8, ['G', 'L', 'P']]]) {
         for (const salida of salidas) {
             await prueba(`${almacen} ${salida}`, async () => {
                 const lista = await listarMaestro(almacen, salida);
-                const contar = async (mostrar) => (await ejecutarSP('jc_documentos_maestro', { despacho: [sql.Int, despacho], mostrar: [sql.VarChar, mostrar], salida: [sql.Char(1), salida] }))
-                    .filter((f) => !retirados.has(f.documento)).length;
-                assert.equal(lista.nuevos.length, await contar('nuevos'));
-                assert.equal(lista.estados.length, await contar('estados'));
-                assert.equal(lista.checking.length, await contar('terminados'));
+                const delSP = async (mostrar) => (await ejecutarSP('jc_documentos_maestro', { despacho: [sql.Int, despacho], mostrar: [sql.VarChar, mostrar], salida: [sql.Char(1), salida] }))
+                    .filter((f) => !retirados.has(f.documento));
+                const nuevos = await delSP('nuevos');
+                const ordenar = (docs) => [...docs].sort();
+                assert.deepEqual(ordenar(lista.documentos.map((f) => f.documento)), ordenar(nuevos.map((f) => f.documento)), 'no son los mismos documentos');
+                const enLista = new Set(nuevos.map((f) => f.documento));
+                const listosSP = (await delSP('terminados')).filter((f) => Number(f.piking) === 1 && enLista.has(f.documento)).map((f) => f.documento);
+                const listos = lista.documentos.filter((f) => f.etapa === 'listo').map((f) => f.documento);
+                assert.deepEqual(ordenar(listos), ordenar(listosSP), 'listos para checking distintos');
                 assert.equal(lista.conRuta, almacen !== 'ventanilla');
-                return `nuevos=${lista.nuevos.length} estados=${lista.estados.length} checking=${lista.checking.length}`;
+                const salidas = new Set(lista.documentos.map((f) => f.salida));
+                if (almacen === 'ventanilla') assert.deepEqual([...salidas].filter((s) => s !== 'V'), []);
+                else assert.ok(!salidas.has('V'), 'General no incluye Ventanilla');
+                assert.ok(lista.documentos.every((f) => f.ruta === null || f.salida === 'L'), 'ruta solo en Local');
+                const cuenta = (e) => lista.documentos.filter((f) => f.etapa === e).length;
+                return `${lista.documentos.length} documentos · sin empezar ${cuenta('sin-empezar')} · en proceso ${cuenta('en-proceso')} · listos ${listos.length}`;
             });
         }
     }

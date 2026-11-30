@@ -27,3 +27,21 @@ export function usarVistaCompacta(compacta) {
     raiz.classList.toggle('vista-compacta', compacta);
     guardar(CLAVE_COMPACTA, compacta);
 }
+
+function leer(clave) {
+    try {
+        return localStorage.getItem(clave) === '1';
+    } catch {
+        return false;
+    }
+}
+
+// Maestros: "Listos primero" (los documentos listos para checking arriba). Por defecto, orden de llegada.
+const CLAVE_LISTOS_PRIMERO = 'almacen.listosPrimero';
+export const listosPrimero = () => leer(CLAVE_LISTOS_PRIMERO);
+export const usarListosPrimero = (activo) => guardar(CLAVE_LISTOS_PRIMERO, activo);
+
+// Ventanilla: mostrar también las facturas de M&M. Por defecto solo las del Almacén Principal.
+const CLAVE_VENTANILLA_MYM = 'almacen.ventanillaConMyM';
+export const ventanillaConMyM = () => leer(CLAVE_VENTANILLA_MYM);
+export const usarVentanillaConMyM = (activo) => guardar(CLAVE_VENTANILLA_MYM, activo);

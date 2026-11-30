@@ -38,7 +38,7 @@ const { prueba, terminar } = u.crearResultados();
         await prueba('vista inválida -> VISTA_INVALIDA', async () => assert.equal((await a.pedir('vista:entrar', { vista: 'x' })).error.codigo, 'VISTA_INVALIDA'));
         await prueba('maestro:listar principal G', async () => {
             const x = await a.pedir('maestro:listar', { almacen: 'principal', salida: 'G' });
-            assert.equal(x.ok, true); assert.ok(x.data.nuevos.length > 0); assert.equal(x.data.conRuta, true);
+            assert.equal(x.ok, true); assert.ok(x.data.documentos.length > 0); assert.equal(x.data.conRuta, true);
         });
         await prueba('maestro:listar ventanilla (sin ruta)', async () => {
             const x = await a.pedir('maestro:listar', { almacen: 'ventanilla', salida: 'G' });

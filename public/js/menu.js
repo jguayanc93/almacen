@@ -109,6 +109,11 @@ export const ICONOS = {
     flecha: 'M9 5l7 7-7 7',
     menu: 'M4 6h16M4 12h16M4 18h16',
     cerrar: 'M6 18L18 6M6 6l12 12',
+    // pasos de una zona en el maestro
+    reloj: 'M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18z',
+    impresora: 'M7 9V4h10v5M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v6H7z',
+    caja: 'M21 8l-9-5-9 5m18 0l-9 5m9-5v8l-9 5m0-8L3 8m9 5v8M3 8v8l9 5',
+    check: 'M5 13l4 4L19 7',
 };
 
 export function crearIcono(nombre, clases = 'h-5 w-5') {

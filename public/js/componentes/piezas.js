@@ -39,8 +39,8 @@ export function actualizarContador(contador, visibles, total, conFiltro) {
     contador.className = conFiltro && visibles !== total ? 'badge-azul' : 'badge-gris';
 }
 
-/** Tarjeta con título, descripción, contador y la tabla. */
-export function tarjeta({ titulo, descripcion, contador, tabla }) {
+/** Tarjeta con título, descripción, contador y la tabla (opcional: una barra entre la cabecera y la tabla). */
+export function tarjeta({ titulo, descripcion, contador, tabla, barra = null }) {
     return el('section', { class: 'tarjeta overflow-hidden' },
         el('header', { class: 'cabecera-tarjeta flex items-start justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-5' },
             el('div', {},
@@ -49,6 +49,7 @@ export function tarjeta({ titulo, descripcion, contador, tabla }) {
             ),
             contador,
         ),
+        barra,
         tabla.elemento,
     );
 }

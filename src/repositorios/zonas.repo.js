@@ -1,4 +1,4 @@
-// SQL de las pantallas de zona (imprimir → picking → confirmar).
+// SQL de las pantallas de zona (imprimir → picking → confirmar). El maestro usa la misma lectura (seleccion).
 // Las listas se leen con SELECT propios (los de jc_documentos_zonas no filtran almacén ni checking);
 // las acciones usan los mismos SP que la versión actual, solo su nivel 1 (el que cambia datos).
 const { sql, ejecutarSP, consulta } = require('../db/ejecutar');
@@ -98,6 +98,7 @@ const marcarPickingCompleto = (tx, documento) =>
     llamarSP(tx, 'jc_documentos_estado_confirmado', { documento, zona: 'no necesario', nivel: 3 });
 
 module.exports = {
+    seleccion, agruparCasillas, // también las usa el maestro (avance por zona)
     documentosDeAlmacen, leerDocumento, articulosConZona,
     marcarImpreso, marcarPicking, marcarConfirmado, marcarPickingCompleto,
 };

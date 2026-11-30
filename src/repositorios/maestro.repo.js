@@ -1,21 +1,26 @@
 // SQL de las pantallas maestro (Ventanilla, Almacén Principal, M&M). Solo lectura.
-const { sql, ejecutarSP, consulta } = require('../db/ejecutar');
+const { sql, consulta } = require('../db/ejecutar');
+const { seleccion, agruparCasillas } = require('./zonas.repo');
+const { noRetirado } = require('./retiro.repo');
+
+// Qué documentos ve cada pantalla (mismo criterio que jc_documentos_maestro):
+//  - Ventanilla: despacho 1 de cualquier almacén;
+//  - Principal / M&M: su almacén, sin Ventanilla (General) o solo Local (3) / Provincia (4).
+const FILTRO_SALIDA = { G: 'p.despacho <> 1', L: 'p.despacho = 3', P: 'p.despacho = 4' };
 
 /**
- * Las 3 listas del maestro tal como las devuelve jc_documentos_maestro.
- * @param {0|1|8} despacho  0 = Ventanilla, 1 = Almacén Principal, 8 = M&M
- * @param {'G'|'L'|'P'} salida General / Local / Provincia (Ventanilla la ignora)
+ * Documentos sin checking de una pantalla maestro, en orden de llegada, con el avance de cada zona
+ * (casillas). Sin retirados. Las condiciones salen de listas cerradas, nunca del navegador.
+ * @param {{ codigoAlmacen: string|null }} conf  null = Ventanilla
+ * @param {'G'|'L'|'P'} salida
  */
-async function listasMaestro(despacho, salida) {
-    const llamar = (mostrar) => ejecutarSP('jc_documentos_maestro', {
-        despacho: [sql.Int, despacho],
-        mostrar: [sql.VarChar(50), mostrar],
-        salida: [sql.Char(1), salida],
-    });
-    const [nuevos, estados, terminados] = await Promise.all([
-        llamar('nuevos'), llamar('estados'), llamar('terminados'),
-    ]);
-    return { nuevos, estados, terminados };
+async function documentosMaestro(conf, salida) {
+    const condicion = conf.codigoAlmacen ? `p.almacen = @almacen and ${FILTRO_SALIDA[salida]}` : 'p.despacho = 1';
+    const filas = await consulta(`${seleccion()}
+        where p.cheking = 0 and ${condicion} and ${noRetirado('p')}
+        order by p.idprogramacion`,
+    conf.codigoAlmacen ? { almacen: [sql.VarChar(255), conf.codigoAlmacen] } : {});
+    return filas.map(agruparCasillas);
 }
 
 /**
@@ -71,4 +76,4 @@ async function huellaDocumentos({ tx } = {}) {
     return `${fila.n}:${fila.documentos}:${fila.impresos}:${fila.pickings}:${fila.despacho}:${fila.rutas}`;
 }
 
-module.exports = { listasMaestro, rutasDeDocumentosSinChecking, huellaDocumentos };
+module.exports = { documentosMaestro, rutasDeDocumentosSinChecking, huellaDocumentos };

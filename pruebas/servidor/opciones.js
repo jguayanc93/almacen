@@ -77,7 +77,7 @@ const { prueba, rechaza, terminar } = u.crearResultados();
         await prueba('Local -> Ventanilla -> Provincia', async () => {
             await admin.cambiarSalida({ documento: T1, salida: 'V', motivo: 'Cliente recoge en tienda', usuario: 'CARLOS' });
             olvidarTodasLasListas();
-            assert.ok((await maestro.listarMaestro('ventanilla', 'G')).nuevos.some((d) => d.documento === T1), 'no aparece en Ventanilla');
+            assert.ok((await maestro.listarMaestro('ventanilla', 'G')).documentos.some((d) => d.documento === T1), 'no aparece en Ventanilla');
             await admin.cambiarSalida({ documento: T1, salida: 'P', motivo: 'Vuelve a Provincia', usuario: 'CARLOS' });
         });
         await prueba('documento embalado -> YA_EMBALADO', async () => {
@@ -93,7 +93,7 @@ const { prueba, rechaza, terminar } = u.crearResultados();
         await prueba('antes de retirar: aparece en zona, maestro y despacho', async () => {
             olvidarTodasLasListas();
             assert.ok((await zonas.listarZona('desconocido')).imprimir.some((d) => d.documento === T1));
-            assert.ok((await maestro.listarMaestro('principal', 'P')).nuevos.some((d) => d.documento === T1));
+            assert.ok((await maestro.listarMaestro('principal', 'P')).documentos.some((d) => d.documento === T1));
             assert.ok((await despacho.listarDespacho('principal', 'P')).porLlegar.some((d) => d.documento === T1));
         });
         await prueba('retirar', async () => {
@@ -109,7 +109,7 @@ const { prueba, rechaza, terminar } = u.crearResultados();
             assert.ok(![...z.imprimir, ...z.impresos, ...z.picking].some((d) => d.documento === T1), 'zona');
             for (const s of ['G', 'P']) {
                 const m = await maestro.listarMaestro('principal', s);
-                assert.ok(![...m.nuevos, ...m.estados, ...m.checking].some((d) => d.documento === T1), `maestro ${s}`);
+                assert.ok(!m.documentos.some((d) => d.documento === T1), `maestro ${s}`);
             }
             const d = await despacho.listarDespacho('principal', 'P');
             assert.ok(![...d.porLlegar, ...d.check, ...d.embalar].some((f) => f.documento === T1), 'despacho');
