@@ -41,6 +41,10 @@ const CLAVE_LISTOS_PRIMERO = 'almacen.listosPrimero';
 export const listosPrimero = () => leer(CLAVE_LISTOS_PRIMERO);
 export const usarListosPrimero = (activo) => guardar(CLAVE_LISTOS_PRIMERO, activo);
 
+// Tablas minimizadas (pantallas de zona): una clave por pantalla y tabla, p.ej. 'zona-z2.imprimir'.
+export const tablaPlegada = (id) => leer(`almacen.plegada.${id}`);
+export const plegarTabla = (id, plegada) => guardar(`almacen.plegada.${id}`, plegada);
+
 // Ventanilla: mostrar también las facturas de M&M. Por defecto solo las del Almacén Principal.
 const CLAVE_VENTANILLA_MYM = 'almacen.ventanillaConMyM';
 export const ventanillaConMyM = () => leer(CLAVE_VENTANILLA_MYM);

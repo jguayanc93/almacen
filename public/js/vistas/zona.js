@@ -2,13 +2,15 @@
 //
 // Tres tablas: Por imprimir → Impresos → En picking. Imprimir abre la hoja de picking en el diálogo de
 // impresión del navegador. Imprimir, picking y confirmar piden el número de trabajador.
+// Cada tabla se puede minimizar (p.ej. "Por imprimir" para trabajar solo con los impresos); cada PC lo
+// recuerda por pantalla y, minimizada, avisa "+N nuevos" si llegan documentos.
 // Se sincroniza sola (ver componentes/sincronizacion.js).
 import { el, vaciar } from '../dom.js';
 import { pedir, pedirConClave } from '../api.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion, crearBuscador, barraVista } from '../componentes/sincronizacion.js';
-import { botonDocumento, documentoYClienteLado, crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
+import { botonDocumento, documentoYClienteLado, crearContador, actualizarContador, tarjetaPlegable } from '../componentes/piezas.js';
 import { imprimirHoja } from '../ui/hojaPicking.js';
 import { vistaTipo, crearFiltro } from '../formato.js';
 
@@ -152,6 +154,7 @@ export function montar(contenedor, { pantalla }) {
             const visibles = aplicar(datos[nombre]);
             vistas[nombre].actualizar(visibles);
             actualizarContador(contadores[nombre], visibles.length, datos[nombre].length, Boolean(filtro));
+            tarjetas[nombre].documentos(datos[nombre].map((f) => f.documento));
         }
     }
 
@@ -164,26 +167,30 @@ export function montar(contenedor, { pantalla }) {
     // ---------- Armado ----------
     const buscador = crearBuscador({ id: 'buscar-zona', alCambiar: (texto) => { filtro = crearFiltro(texto); pintar(); } });
 
+    const tarjetas = {
+        imprimir: tarjetaPlegable({
+            id: `zona-${zona}.imprimir`, titulo: 'Por imprimir',
+            descripcion: esMyM ? 'Documentos de M&M que aún no tienen hoja de picking.' : `Documentos con artículos en ${nombreZona} que aún no tienen hoja de picking.`,
+            contador: contadores.imprimir, tabla: tablaImprimir,
+        }),
+        impresos: tarjetaPlegable({
+            id: `zona-${zona}.impresos`, titulo: 'Impresos', descripcion: 'Hoja impresa: falta iniciar el picking.',
+            contador: contadores.impresos, tabla: tablaImpresos,
+        }),
+        picking: tarjetaPlegable({
+            id: `zona-${zona}.picking`, titulo: 'En picking', descripcion: 'Al terminar de recoger, confirme el picking.',
+            contador: contadores.picking, tabla: tablaPicking,
+        }),
+    };
+
     vaciar(contenedor,
         el('div', { class: 'space-y-4' },
             barraVista(buscador, sync.indicador),
             esMyM ? el('p', { class: 'rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-900' },
                 'M&M trabaja cada documento completo: una sola hoja con todos sus artículos.') : null,
-            tarjeta({
-                titulo: 'Por imprimir',
-                descripcion: esMyM ? 'Documentos de M&M que aún no tienen hoja de picking.' : `Documentos con artículos en ${nombreZona} que aún no tienen hoja de picking.`,
-                contador: contadores.imprimir, tabla: tablaImprimir,
-            }),
-            el('div', { class: 'grid gap-4 2xl:grid-cols-2' },
-                tarjeta({
-                    titulo: 'Impresos', descripcion: 'Hoja impresa: falta iniciar el picking.',
-                    contador: contadores.impresos, tabla: tablaImpresos,
-                }),
-                tarjeta({
-                    titulo: 'En picking', descripcion: 'Al terminar de recoger, confirme el picking.',
-                    contador: contadores.picking, tabla: tablaPicking,
-                }),
-            ),
+            tarjetas.imprimir.elemento,
+            // items-start: si una se minimiza, no se estira al alto de la otra
+            el('div', { class: 'grid items-start gap-4 2xl:grid-cols-2' }, tarjetas.impresos.elemento, tarjetas.picking.elemento),
         ),
     );
 

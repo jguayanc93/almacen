@@ -100,6 +100,14 @@
     .badge-ambar { @apply badge bg-amber-100 text-amber-800; }
     .badge-rojo { @apply badge bg-red-100 text-red-800; }
 
+    /* Tarjeta que se puede minimizar (pantallas de zona): el título es el botón */
+    .boton-plegar {
+        @apply -ml-1 inline-flex items-center gap-1.5 rounded-md px-1 text-left hover:text-indigo-700;
+    }
+    .tarjeta-plegada .cabecera-tarjeta {
+        @apply border-b-0 bg-slate-50;
+    }
+
     /* Maestros: avance de una zona (color + ícono + texto) */
     .paso-zona {
         @apply inline-flex flex-col rounded-lg border px-2 py-1 text-xs leading-tight;

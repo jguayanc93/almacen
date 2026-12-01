@@ -1,6 +1,8 @@
 // Zonas en Chrome: imprimir la hoja de picking (iframe + código de barras), sincronización con otra
-// ventana, hoja en media A4 (PDF) con hasta 25 artículos y que los datos se muestren como texto (sin interpretar HTML).
-// 2 facturas temporales (Zona 2; Desconocido ya impresa). Las acciones se deshacen.
+// ventana, hoja en media A4 (PDF) con hasta 25 artículos, que los datos se muestren como texto (sin interpretar
+// HTML) y tablas minimizables ("+N nuevos" si llegan documentos con la tabla minimizada).
+// 3 facturas temporales (Zona 2; Desconocido ya impresa; Desconocido que llega con la tabla minimizada).
+// Las acciones se deshacen.
 const u = require('../util');
 const { r, V, CAPTURAS, URL_APP, esperar } = u;
 
@@ -15,8 +17,8 @@ const { ok, terminar } = u.crearResultados();
     await u.iniciarApp();
     await u.verificarBasePruebas();
     const clave = await u.claveDe('CARLOS');
-    const facturas = await u.facturasLibres(2, { desde: 'antiguas' });
-    const [docZ2, docImpreso] = facturas.map((f) => f.documento);
+    const facturas = await u.facturasLibres(3, { desde: 'antiguas' });
+    const [docZ2, docImpreso, docNuevo] = facturas.map((f) => f.documento);
     const nav = await u.abrirNavegador();
     try {
         await u.programar(facturas[0], { zonas: ['Z2'] });
@@ -104,6 +106,42 @@ const { ok, terminar } = u.crearResultados();
         ok(texto.includes('<img src=x') && texto.includes("$& $'") && texto.includes('<b>PN</b>'), 'cliente, descripción y part number se muestran como texto literal');
         ok(await h.evaluate(() => !document.querySelector('main img, main b:not(.total b)') && !window.__xss), 'no se creó ninguna etiqueta desde los datos');
         ok(nav.errores.length === 0, `sin errores en el navegador ${nav.errores.length ? JSON.stringify(nav.errores.slice(0, 5)) : ''}`);
+
+        // tablas minimizables: el operario de Desconocido solo quiere ver "Impresos"
+        const z = await nav.abrir('#/zona/desconocido');
+        await z.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('almacen.plegada.')).forEach((k) => localStorage.removeItem(k)));
+        await z.reload({ waitUntil: 'networkidle0' });
+        await esperar(500);
+        const tarjeta = (id) => z.$eval(`main [data-tarjeta="${id}"]`, (s) => ({
+            abierta: s.querySelector('h2 button').getAttribute('aria-expanded') === 'true',
+            tablaVisible: Boolean(s.querySelector('table')?.offsetParent),
+            contador: s.querySelector('header .badge-gris, header .badge-azul')?.textContent ?? '',
+            nuevos: s.querySelector('.aviso-nuevos:not(.hidden)')?.textContent ?? null,
+        }));
+        const ID = 'zona-desconocido.imprimir';
+        ok((await tarjeta(ID)).abierta, 'las tablas empiezan abiertas');
+        await z.click(`main [data-tarjeta="${ID}"] h2 button`);
+        await esperar(150);
+        let t = await tarjeta(ID);
+        ok(!t.abierta && !t.tablaVisible && t.contador !== '', `minimizar "Por imprimir": queda la cabecera con el contador (${t.contador})`);
+        ok((await tarjeta('zona-desconocido.impresos')).tablaVisible, '"Impresos" sigue a la vista');
+        await z.reload({ waitUntil: 'networkidle0' });
+        await esperar(500);
+        ok(!(await tarjeta(ID)).abierta, 'la PC recuerda la tabla minimizada al recargar');
+        ok((await (await nav.abrir('#/zona/z2')).$eval('main [data-tarjeta="zona-z2.imprimir"] h2 button', (b) => b.getAttribute('aria-expanded'))) === 'true',
+            'se recuerda por pantalla: en Zona 2 sigue abierta');
+        await z.bringToFront();
+        await u.programar(facturas[2], { zonas: ['desconocido'] }); // llega una factura nueva (la detecta el vigía)
+        for (let i = 0; i < 100 && !(t = await tarjeta(ID)).nuevos; i++) await esperar(100);
+        ok(t.nuevos === '+1 nuevo', `minimizada, avisa que llegó un documento (${t.nuevos})`);
+        await z.screenshot({ path: `${CAPTURAS}/zona-minimizada.png` });
+        await z.click(`main [data-tarjeta="${ID}"] h2 button`);
+        await esperar(150);
+        t = await tarjeta(ID);
+        ok(t.abierta && t.tablaVisible && t.nuevos === null && await z.evaluate((d) => document.querySelector('main [data-tarjeta="zona-desconocido.imprimir"]').textContent.includes(d), docNuevo),
+            'al abrirla se ve el documento nuevo y el aviso desaparece');
+        await z.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('almacen.plegada.')).forEach((k) => localStorage.removeItem(k)));
+        ok(nav.errores.length === 0, `sin errores en el navegador (tablas minimizables) ${nav.errores.length ? JSON.stringify(nav.errores.slice(0, 5)) : ''}`);
 
         const [{ n }] = await ejecutar.consulta('select count(*) n from tbl01_api_almacen_documento_impreso where documento=@d and z2_imp=0', { d: V(docZ2) });
         ok(n === 1, 'la impresión se deshizo (transacción sin confirmar)');
