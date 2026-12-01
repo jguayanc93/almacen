@@ -18,6 +18,12 @@ const EVENTO_CAMBIO = 'documentos:actualizado';
 const RESPALDO_MS = 60000;
 const REINTENTO_MS = 10000;
 const ESPERA_AVISO_MS = 300; // agrupa avisos seguidos en una sola recarga
+const activas = new Set();
+
+/** Recarga ya las vistas abiertas (p.ej. al volver a entrar a una pantalla de administrador). */
+export function recargarVistas() {
+    activas.forEach((avisar) => avisar());
+}
 
 export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
     let hayDatos = false;
@@ -76,12 +82,14 @@ export function crearSincronizacion({ obtener, alRecibir, alFallarSinDatos }) {
     }
 
     socket.on(EVENTO_CAMBIO, alAvisarCambio);
+    activas.add(alAvisarCambio);
     const respaldo = setInterval(cargar, RESPALDO_MS);
     const dejarDeEscuchar = alCambiarConexion((estado) => { if (estado === 'conectado') alAvisarCambio(); });
 
     function detener() {
         detenido = true;
         socket.off(EVENTO_CAMBIO, alAvisarCambio);
+        activas.delete(alAvisarCambio);
         clearInterval(respaldo);
         clearTimeout(espera);
         clearTimeout(reintento);

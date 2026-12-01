@@ -1,11 +1,12 @@
 // Rutas de clientes (reemplaza "Crear ruta"): cada dirección de un cliente lleva su ruta (zona, p.ej. NORTE)
 // y su referencia (lugar, p.ej. LINCE). Despacho Local agrupa los documentos por esa ruta.
 //
-// Ver y buscar: todos. Guardar: clave de un administrador. Se guardan varias direcciones a la vez.
+// Solo administradores: la clave se pide al entrar (ver ui/accesoAdmin.js) y guardar queda a nombre de
+// quien entró. Se guardan varias direcciones a la vez.
 // Atajo desde Despacho Local / maestros: #/opciones/rutas-clientes?documento=F009-... abre el cliente con
 // la dirección de esa factura resaltada. Se sincroniza sola, sin pisar lo que se está escribiendo.
 import { el, vaciar } from '../dom.js';
-import { pedir, pedirConClave } from '../api.js';
+import { pedir } from '../api.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion } from '../componentes/sincronizacion.js';
@@ -261,10 +262,7 @@ export function montar(contenedor, { pantalla, consulta }) {
         const cambios = [...ediciones].map(([dirid, v]) => ({ dirid, zona: v.zona, referencia: v.referencia }));
         botonGuardar.disabled = true;
         try {
-            const r = await pedirConClave('rutas:guardar', { codcli: cliente.codcli, cambios }, {
-                titulo: 'Guardar rutas',
-                descripcion: `${cambios.length} dirección(es) de ${cliente.nombre}. Ingrese la clave de un administrador.`,
-            });
+            const r = await pedir('rutas:guardar', { codcli: cliente.codcli, cambios });
             toast.exito(r.guardadas ? `Rutas guardadas (${r.guardadas}). Despacho se reagrupa solo.` : 'No había cambios que guardar.');
             ediciones.clear();
             pendiente = null;
@@ -285,7 +283,7 @@ export function montar(contenedor, { pantalla, consulta }) {
             el('div', { class: 'tarjeta space-y-3 p-4' },
                 el('p', { class: 'text-sm text-slate-600' },
                     'Asigne a cada dirección su ruta (p.ej. NORTE) y una referencia del lugar (p.ej. LINCE). '
-                    + 'Despacho Local agrupa los documentos por ruta. Guardar pide la clave de un administrador.'),
+                    + 'Despacho Local agrupa los documentos por ruta.'),
                 el('div', {},
                     el('label', { for: campo.id, class: 'mb-1 block text-xs font-medium text-slate-600' }, 'Buscar cliente por nombre o código'),
                     campo),

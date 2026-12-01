@@ -214,39 +214,90 @@ const { prueba, rechaza, terminar } = u.crearResultados();
 
         console.log('== por socket (permisos de verdad)');
         await ws.conectar();
-        await prueba('operario no puede retirar (SOLO_ADMINISTRADORES)', async () => {
-            const x = await ws.pedir('documento:retirar', { documento: T2, motivo: 'Factura anulada', confirmacion: T2, clave: `${claveNueva}z` });
-            assert.equal(x.error?.codigo, 'SOLO_ADMINISTRADORES', JSON.stringify(x));
+        const operario = `${claveNueva}z`;
+        const entrar = (pantalla, clave) => ws.pedir('opciones:entrar', { pantalla, clave });
+        const codigo = async (evento, payload = {}) => (await ws.pedir(evento, payload)).error?.codigo;
+        await prueba('sin entrar: ni lecturas ni acciones de administrador (ACCESO_CERRADO)', async () => {
+            for (const [evento, payload] of [
+                ['rutas:clientes', { texto: 'hiraoka' }], ['rutas:direcciones', { documento: T2 }], ['rutas:sugerencias', {}],
+                ['usuarios:listar', {}], ['documento:cambiarSalida', { documento: T2, salida: 'P', motivo: 'xxxxxx' }],
+                ['rutas:guardar', { codcli: 'C02531', cambios: [{ dirid: 1442, zona: 'X', referencia: 'X' }] }],
+                ['usuarios:eliminar', { usuario: 'jc' }],
+            ]) assert.equal(await codigo(evento, payload), 'ACCESO_CERRADO', evento);
+        });
+        await prueba('mandar la clave en la acción ya no sirve', async () => {
+            assert.equal(await codigo('documento:retirar', { documento: T2, motivo: 'Factura anulada', confirmacion: T2, clave: claveAdmin }), 'ACCESO_CERRADO');
             assert.equal((await seguimiento.seguimientoDocumento(T2)).retirado, false);
         });
-        await prueba('operario no puede guardar rutas ni usuarios', async () => {
-            assert.equal((await ws.pedir('rutas:guardar', { codcli: 'C02531', cambios: [{ dirid: 1442, zona: 'X', referencia: 'X' }], clave: `${claveNueva}z` })).error?.codigo, 'SOLO_ADMINISTRADORES');
-            assert.equal((await ws.pedir('usuarios:eliminar', { usuario: 'jc', clave: `${claveNueva}z` })).error?.codigo, 'SOLO_ADMINISTRADORES');
+        await prueba('operario no puede entrar (SOLO_ADMINISTRADORES) ni queda con acceso', async () => {
+            for (const p of ['modificar-despacho', 'retirar-documento', 'rutas-clientes', 'usuarios']) {
+                assert.equal((await entrar(p, operario)).error?.codigo, 'SOLO_ADMINISTRADORES', p);
+            }
+            assert.equal(await codigo('usuarios:listar'), 'ACCESO_CERRADO');
         });
-        await prueba('clave inválida -> CLAVE_INVALIDA', async () => {
-            assert.equal((await ws.pedir('documento:cambiarSalida', { documento: T2, salida: 'P', motivo: 'xxxxxx', clave: 'no-existe-123' })).error?.codigo, 'CLAVE_INVALIDA');
+        await prueba('clave inválida o pantalla no válida', async () => {
+            assert.equal((await entrar('usuarios', 'no-existe-123')).error?.codigo, 'CLAVE_INVALIDA');
+            assert.equal((await entrar('buscar-documento', claveAdmin)).error?.codigo, 'PANTALLA_INVALIDA');
+            assert.equal((await entrar('maestro', claveAdmin)).error?.codigo, 'PANTALLA_INVALIDA');
         });
-        await prueba('administrador cambia la salida por socket', async () => {
-            const x = await ws.pedir('documento:cambiarSalida', { documento: T2, salida: 'P', motivo: 'Prueba por socket', clave: claveAdmin });
-            assert.equal(x.ok, true, JSON.stringify(x));
-            assert.deepEqual(x.data, { documento: T2, de: 'L', a: 'P' });
-        });
-        await prueba('lecturas sin clave', async () => {
+        await prueba('lecturas de Buscar documento sin clave', async () => {
             assert.equal((await ws.pedir('documento:buscar', { texto: T2 })).ok, true);
             assert.equal((await ws.pedir('documento:seguimiento', { documento: T2 })).ok, true);
+        });
+        await prueba('administrador entra a "Modificar despacho": cambia la salida a su nombre', async () => {
+            const e = await entrar('modificar-despacho', claveAdmin);
+            assert.deepEqual(e, { ok: true, data: { usuario: 'CARLOS' } });
+            const x = await ws.pedir('documento:cambiarSalida', { documento: T2, salida: 'P', motivo: 'Prueba por socket' });
+            assert.equal(x.ok, true, JSON.stringify(x));
+            assert.deepEqual(x.data, { documento: T2, de: 'L', a: 'P' });
+            assert.equal((await seguimiento.seguimientoDocumento(T2)).historial.at(-1).usuario, 'CARLOS');
+        });
+        await prueba('el acceso vale solo para esa pantalla', async () => {
+            assert.equal(await codigo('documento:retirar', { documento: T2, motivo: 'Factura anulada', confirmacion: T2 }), 'ACCESO_CERRADO');
+            assert.equal(await codigo('usuarios:listar'), 'ACCESO_CERRADO');
+            assert.equal(await codigo('rutas:clientes', { texto: 'hiraoka' }), 'ACCESO_CERRADO');
+        });
+        await prueba('cambiar de pantalla (vista:entrar) cierra el acceso', async () => {
+            await entrar('modificar-despacho', claveAdmin);
+            assert.equal((await ws.pedir('vista:entrar', { vista: 'opciones' })).ok, true);
+            assert.equal(await codigo('documento:cambiarSalida', { documento: T2, salida: 'L', motivo: 'xxxxxx' }), 'ACCESO_CERRADO');
+        });
+        await prueba('opciones:salir cierra el acceso', async () => {
+            await entrar('rutas-clientes', claveAdmin);
+            assert.equal((await ws.pedir('rutas:sugerencias', {})).ok, true);
+            assert.equal((await ws.pedir('opciones:salir', {})).ok, true);
+            assert.equal(await codigo('rutas:sugerencias'), 'ACCESO_CERRADO');
+        });
+        await prueba('un intento fallido cierra el acceso que había', async () => {
+            await entrar('rutas-clientes', claveAdmin);
+            assert.equal((await entrar('rutas-clientes', operario)).error?.codigo, 'SOLO_ADMINISTRADORES');
+            assert.equal(await codigo('rutas:sugerencias'), 'ACCESO_CERRADO');
+        });
+        await prueba('Rutas de clientes: lecturas con acceso', async () => {
+            await entrar('rutas-clientes', claveAdmin);
             assert.equal((await ws.pedir('rutas:clientes', { texto: 'hiraoka' })).ok, true);
             assert.equal((await ws.pedir('rutas:direcciones', { documento: T2 })).ok, true);
             assert.equal((await ws.pedir('rutas:sugerencias', {})).ok, true);
+        });
+        await prueba('Usuarios: lista sin claves; nadie puede eliminarse a sí mismo', async () => {
+            await entrar('usuarios', claveAdmin);
             const lista = await ws.pedir('usuarios:listar', {});
             assert.equal(lista.ok, true); assert.ok(!JSON.stringify(lista).includes(claveAdmin), 'la lista no debe traer claves');
-        });
-        await prueba('nadie puede eliminarse a sí mismo', async () => {
-            assert.equal((await ws.pedir('usuarios:eliminar', { usuario: 'carlos', clave: claveAdmin })).error?.codigo, 'ELIMINAR_PROPIO');
+            assert.equal(await codigo('usuarios:eliminar', { usuario: 'carlos' }), 'ELIMINAR_PROPIO');
         });
         await prueba('administrador elimina al usuario de prueba', async () => {
-            const x = await ws.pedir('usuarios:eliminar', { usuario: 'prueba.v2', clave: claveAdmin });
+            const x = await ws.pedir('usuarios:eliminar', { usuario: 'prueba.v2' });
             assert.equal(x.ok, true, JSON.stringify(x));
-            assert.equal((await ws.pedir('usuarios:eliminar', { usuario: 'prueba.v2', clave: claveAdmin })).error?.codigo, 'USUARIO_NO_ENCONTRADO');
+            assert.equal(await codigo('usuarios:eliminar', { usuario: 'prueba.v2' }), 'USUARIO_NO_ENCONTRADO');
+        });
+        await prueba('otra conexión no hereda el acceso', async () => {
+            const otra = u.cliente();
+            await otra.conectar();
+            try {
+                assert.equal((await otra.pedir('usuarios:listar', {})).error?.codigo, 'ACCESO_CERRADO');
+            } finally {
+                otra.cerrar();
+            }
         });
 
         console.log('== registro de administración');

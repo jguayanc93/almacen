@@ -57,4 +57,35 @@ async function requiereAdmin(ctx) {
     }
 }
 
-module.exports = { requiereClave, requiereAdmin };
+// ---------- Acceso de administrador a las pantallas de Opciones ----------
+// Modificar despacho, Retirar documento, Rutas de clientes y Usuarios piden la clave al entrar
+// (evento opciones:entrar). La conexión recuerda quién entró y a qué pantalla; ese acceso se cierra al
+// salir de la pantalla (opciones:salir o vista:entrar), al cambiar de pestaña o al cortarse la conexión.
+// Buscar documento no lo necesita: es solo consulta.
+const PANTALLAS_ADMIN = new Set(['modificar-despacho', 'retirar-documento', 'rutas-clientes', 'usuarios']);
+
+function abrirAccesoAdmin(socket, usuario, pantalla) {
+    if (!PANTALLAS_ADMIN.has(pantalla)) throw new ErrorApp('Pantalla no válida.', 'PANTALLA_INVALIDA');
+    socket.data.accesoAdmin = { usuario, pantalla };
+}
+
+function cerrarAccesoAdmin(socket) {
+    delete socket.data.accesoAdmin;
+}
+
+/**
+ * Middleware de evento: lecturas y acciones de una pantalla de administrador. Solo valen con esa
+ * pantalla abierta por un administrador; deja en ctx.usuario quién entró (las acciones quedan a su nombre).
+ */
+function requiereAccesoAdmin(pantalla) {
+    return async (ctx) => {
+        delete ctx.payload.clave; // ya no se usa: nunca debe llegar a los handlers
+        const acceso = ctx.socket.data.accesoAdmin;
+        if (!acceso || acceso.pantalla !== pantalla || !esAdministrador(acceso.usuario)) {
+            throw new ErrorApp('El acceso de administrador se cerró. Vuelva a ingresar su número de trabajador.', 'ACCESO_CERRADO');
+        }
+        ctx.usuario = acceso.usuario;
+    };
+}
+
+module.exports = { requiereClave, requiereAdmin, requiereAccesoAdmin, abrirAccesoAdmin, cerrarAccesoAdmin };

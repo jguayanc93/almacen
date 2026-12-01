@@ -27,15 +27,18 @@ const zona = (id) => ({
 /**
  * Pantalla de Opciones. Comparten la room 'opciones' para enterarse de los cambios.
  * "Buscar documento", "Modificar despacho" y "Retirar documento" son la misma vista con otra acción a la vista.
+ * admin: solo administradores; pide la clave cada vez que se entra (ver ui/accesoAdmin.js).
  */
-const opcion = (id, vista, parametros = {}) => ({
-    ruta: `#/opciones/${id}`, modulo: `./vistas/${vista}.js`, room: 'opciones', parametros,
+const opcion = (id, vista, parametros = {}, { admin = false } = {}) => ({
+    ruta: `#/opciones/${id}`, modulo: `./vistas/${vista}.js`, room: 'opciones', parametros, admin,
 });
 
 /** Enlaces entre pantallas (atajos). */
 export const enlaces = {
     documento: (documento) => `#/opciones/buscar-documento?doc=${encodeURIComponent(documento)}`,
     asignarRuta: (documento) => `#/opciones/rutas-clientes?documento=${encodeURIComponent(documento)}`,
+    modificarDespacho: (documento) => `#/opciones/modificar-despacho?doc=${encodeURIComponent(documento)}`,
+    retirarDocumento: (documento) => `#/opciones/retirar-documento?doc=${encodeURIComponent(documento)}`,
 };
 
 export const MENU = [
@@ -73,11 +76,11 @@ export const MENU = [
         id: 'opciones', titulo: 'Opciones', icono: 'ajustes',
         hijos: [
             { id: 'buscar-documento', titulo: 'Buscar documento', ...opcion('buscar-documento', 'documento', { accion: null }) },
-            { id: 'modificar-despacho', titulo: 'Modificar despacho', ...opcion('modificar-despacho', 'documento', { accion: 'salida' }) },
-            { id: 'retirar-documento', titulo: 'Retirar documento', ...opcion('retirar-documento', 'documento', { accion: 'retirar' }) },
+            { id: 'modificar-despacho', titulo: 'Modificar despacho', ...opcion('modificar-despacho', 'documento', { accion: 'salida' }, { admin: true }) },
+            { id: 'retirar-documento', titulo: 'Retirar documento', ...opcion('retirar-documento', 'documento', { accion: 'retirar' }, { admin: true }) },
             { separador: 'Administración' },
-            { id: 'rutas-clientes', titulo: 'Rutas de clientes', ...opcion('rutas-clientes', 'rutas') },
-            { id: 'usuarios', titulo: 'Usuarios de almacén', ...opcion('usuarios', 'usuarios') },
+            { id: 'rutas-clientes', titulo: 'Rutas de clientes', ...opcion('rutas-clientes', 'rutas', {}, { admin: true }) },
+            { id: 'usuarios', titulo: 'Usuarios de almacén', ...opcion('usuarios', 'usuarios', {}, { admin: true }) },
         ],
     },
 ];
@@ -114,6 +117,7 @@ export const ICONOS = {
     impresora: 'M7 9V4h10v5M7 17H5a2 2 0 01-2-2v-4a2 2 0 012-2h14a2 2 0 012 2v4a2 2 0 01-2 2h-2M7 14h10v6H7z',
     caja: 'M21 8l-9-5-9 5m18 0l-9 5m9-5v8l-9 5m0-8L3 8m9 5v8M3 8v8l9 5',
     check: 'M5 13l4 4L19 7',
+    candado: 'M7 11V7a5 5 0 0110 0v4M5 11h14v10H5z',
 };
 
 export function crearIcono(nombre, clases = 'h-5 w-5') {

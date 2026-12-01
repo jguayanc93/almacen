@@ -1,11 +1,15 @@
 // Buscar documento (seguimiento), Modificar despacho y Retirar documento: la misma vista.
 //
 // Se busca por número o cliente (documentos de cualquier fecha) y se ve el recorrido completo:
-// quién y cuándo hizo cada paso. Las acciones de administrador (cambiar la salida, retirar una
-// factura anulada) piden la clave de un administrador. "Modificar despacho" y "Retirar documento"
-// abren la misma vista mostrando solo esa acción. Se sincroniza sola mientras el documento está abierto.
+// quién y cuándo hizo cada paso. "Buscar documento" es libre y solo consulta: las acciones de
+// administrador (cambiar la salida, retirar una factura anulada) son enlaces a "Modificar despacho" y
+// "Retirar documento", que piden la clave al entrar (ver ui/accesoAdmin.js) y muestran solo esa acción;
+// ahí ya no se vuelve a pedir: la acción queda a nombre de quien entró.
+// Se sincroniza sola mientras el documento está abierto.
 import { el, vaciar } from '../dom.js';
-import { pedir, pedirConClave } from '../api.js';
+import { pedir } from '../api.js';
+import { enlaces } from '../menu.js';
+import { confirmar } from '../ui/formulario.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion } from '../componentes/sincronizacion.js';
@@ -177,8 +181,9 @@ export function montar(contenedor, { pantalla, consulta }) {
             el('div', { class: 'grid gap-4 lg:grid-cols-3' },
                 el('div', { class: 'space-y-4 lg:col-span-2' }, tarjetaDocumento(d), tarjetaRecorrido(d), tarjetaArticulos(d)),
                 el('div', { class: 'space-y-4' },
-                    accion !== 'retirar' ? tarjetaCambiarSalida(d) : null,
-                    accion !== 'salida' ? tarjetaRetirar(d) : null,
+                    accion === null ? tarjetaAccionesAdmin(d) : null,
+                    accion === 'salida' ? tarjetaCambiarSalida(d) : null,
+                    accion === 'retirar' ? tarjetaRetirar(d) : null,
                     d.historial.length ? tarjetaHistorial(d) : null,
                 ),
             ),
@@ -282,6 +287,21 @@ export function montar(contenedor, { pantalla, consulta }) {
 
     // ---------- Acciones de administrador ----------
 
+    /** Buscar documento (libre): enlaces a las pantallas de administrador con este documento abierto. */
+    function tarjetaAccionesAdmin(d) {
+        const enlace = (href, texto, ayuda) => el('li', {},
+            el('a', { href, class: 'font-semibold text-indigo-700 hover:underline' }, texto),
+            el('p', { class: 'text-xs text-slate-500' }, ayuda));
+        const lista = [
+            d.puede.cambiarSalida ? enlace(enlaces.modificarDespacho(d.documento), 'Cambiar salida →', 'Si el vendedor envió la factura con otra salida.') : null,
+            d.puede.retirar ? enlace(enlaces.retirarDocumento(d.documento), 'Retirar documento →', 'Factura anulada por el cliente o el vendedor.') : null,
+        ].filter(Boolean);
+        if (!lista.length) return null;
+        return el('section', { class: 'tarjeta overflow-hidden' },
+            cabeceraTarjeta('Acciones de administrador', 'Piden el número de trabajador de un administrador al entrar.'),
+            el('ul', { class: 'space-y-3 px-4 py-4 text-sm sm:px-5' }, lista));
+    }
+
     function tarjetaCambiarSalida(d) {
         const titulo = 'Cambiar salida';
         if (!d.puede.cambiarSalida) {
@@ -315,12 +335,14 @@ export function montar(contenedor, { pantalla, consulta }) {
                 e.preventDefault();
                 const nueva = formulario.querySelector('input[name="salida-nueva"]:checked')?.value;
                 if (!nueva || !formulario.reportValidity()) return;
+                if (!await confirmar({
+                    titulo: `Cambiar salida de ${d.documento}`,
+                    descripcion: `De ${NOMBRE_SALIDA[d.salida] ?? d.despacho} a ${NOMBRE_SALIDA[nueva]}.`,
+                    textoConfirmar: 'Cambiar salida',
+                })) return;
                 boton.disabled = true;
                 try {
-                    const r = await pedirConClave('documento:cambiarSalida', { documento: d.documento, salida: nueva, motivo: motivo.value }, {
-                        titulo: `Cambiar salida de ${d.documento}`,
-                        descripcion: `De ${NOMBRE_SALIDA[d.salida] ?? d.despacho} a ${NOMBRE_SALIDA[nueva]}. Ingrese la clave de un administrador.`,
-                    });
+                    const r = await pedir('documento:cambiarSalida', { documento: d.documento, salida: nueva, motivo: motivo.value });
                     toast.exito(`${r.documento} ahora es de ${NOMBRE_SALIDA[r.a]}.`);
                     formulario.reset();
                     await sync.cargar();
@@ -360,10 +382,7 @@ export function montar(contenedor, { pantalla, consulta }) {
                 if (!formulario.reportValidity()) return;
                 boton.disabled = true;
                 try {
-                    await pedirConClave('documento:retirar', { documento: d.documento, motivo: motivo.value, confirmacion: confirmacion.value }, {
-                        titulo: `Retirar ${d.documento}`,
-                        descripcion: 'Desaparecerá de todas las pantallas y ya no se podrá trabajar. No se puede deshacer. Ingrese la clave de un administrador.',
-                    });
+                    await pedir('documento:retirar', { documento: d.documento, motivo: motivo.value, confirmacion: confirmacion.value });
                     toast.exito(`${d.documento} fue retirado.`);
                     formulario.reset();
                     await sync.cargar();

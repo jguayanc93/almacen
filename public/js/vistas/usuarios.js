@@ -2,14 +2,15 @@
 //
 // La clave (número de trabajador) es la firma de cada operario: no se muestra y no puede repetirse.
 // El usuario no se cambia porque es lo que queda en el historial de los documentos.
-// Ver: todos. Registrar, modificar y eliminar: clave de un administrador. Se sincroniza sola.
+// Solo administradores: la clave se pide al entrar (ver ui/accesoAdmin.js) y registrar, modificar y
+// eliminar quedan a nombre de quien entró. Se sincroniza sola.
 import { el, vaciar } from '../dom.js';
-import { pedir, pedirConClave } from '../api.js';
+import { pedir } from '../api.js';
 import { toast } from '../ui/toast.js';
 import { crearTabla } from '../componentes/tabla.js';
 import { crearSincronizacion, crearBuscador, barraVista } from '../componentes/sincronizacion.js';
 import { crearContador, actualizarContador, tarjeta } from '../componentes/piezas.js';
-import { abrirFormulario, campoTexto } from '../ui/formulario.js';
+import { abrirFormulario, campoTexto, confirmar } from '../ui/formulario.js';
 
 const sinTildes = (texto) => String(texto ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -75,7 +76,6 @@ export function montar(contenedor) {
     function nuevo() {
         abrirFormulario({
             titulo: 'Nuevo usuario',
-            descripcion: 'Registrar pide la clave de un administrador.',
             textoConfirmar: 'Registrar',
             campos: [
                 campoTexto({ id: 'usuario-nombre', name: 'nombre', etiqueta: 'Nombre completo', required: true, minlength: 3, maxlength: 100 }),
@@ -87,9 +87,7 @@ export function montar(contenedor) {
             ],
             alConfirmar: async (d) => {
                 verificarClaves(d);
-                const r = await pedirConClave('usuarios:crear', { nombre: d.nombre, usuario: d.usuario, claveNueva: d.claveNueva }, {
-                    titulo: 'Registrar usuario', descripcion: `${d.usuario} · ${d.nombre}. Ingrese la clave de un administrador.`,
-                });
+                const r = await pedir('usuarios:crear', { nombre: d.nombre, usuario: d.usuario, claveNueva: d.claveNueva });
                 toast.exito(`Usuario ${r.usuario} registrado.`);
                 sync.cargar();
             },
@@ -99,7 +97,7 @@ export function montar(contenedor) {
     function editar(u) {
         abrirFormulario({
             titulo: `Editar ${u.usuario}`,
-            descripcion: 'Puede cambiar el nombre y la clave. Guardar pide la clave de un administrador.',
+            descripcion: 'Puede cambiar el nombre y la clave.',
             campos: [
                 campoTexto({ id: 'usuario-nombre', name: 'nombre', etiqueta: 'Nombre completo', required: true, minlength: 3, maxlength: 100, value: u.nombre }),
                 campoTexto({ id: 'usuario-usuario', etiqueta: 'Usuario', value: u.usuario, readonly: true, class: 'campo mt-1 bg-slate-100 text-slate-500' }),
@@ -107,9 +105,7 @@ export function montar(contenedor) {
             ],
             alConfirmar: async (d) => {
                 verificarClaves(d);
-                const r = await pedirConClave('usuarios:modificar', { usuario: u.usuario, nombre: d.nombre, claveNueva: d.claveNueva || null }, {
-                    titulo: `Guardar cambios de ${u.usuario}`, descripcion: 'Ingrese la clave de un administrador.',
-                });
+                const r = await pedir('usuarios:modificar', { usuario: u.usuario, nombre: d.nombre, claveNueva: d.claveNueva || null });
                 toast.exito(`Usuario ${r.usuario} actualizado${r.cambioClave ? ' (nueva clave)' : ''}.`);
                 sync.cargar();
             },
@@ -117,11 +113,13 @@ export function montar(contenedor) {
     }
 
     async function eliminar(u) {
+        if (!await confirmar({
+            titulo: `Eliminar a ${u.usuario}`,
+            descripcion: `${u.nombre} ya no podrá firmar acciones. Su nombre se mantiene en el historial de los documentos.`,
+            textoConfirmar: 'Eliminar', peligro: true,
+        })) return;
         try {
-            const r = await pedirConClave('usuarios:eliminar', { usuario: u.usuario }, {
-                titulo: `Eliminar a ${u.usuario}`,
-                descripcion: `${u.nombre} ya no podrá firmar acciones. Su nombre se mantiene en el historial de los documentos. Ingrese la clave de un administrador para confirmar.`,
-            });
+            const r = await pedir('usuarios:eliminar', { usuario: u.usuario });
             toast.exito(`Usuario ${r.usuario} eliminado.`);
             sync.cargar();
         } catch (e) {

@@ -4,6 +4,7 @@ import { el, vaciar } from './dom.js';
 import { pedir } from './api.js';
 import { toast } from './ui/toast.js';
 import { iniciarIndicadorConexion, alCambiarConexion } from './ui/conexion.js';
+import { montarConAcceso } from './ui/accesoAdmin.js';
 import { menuPlegado, plegarMenu, vistaCompacta, usarVistaCompacta } from './ui/preferencias.js';
 
 const PANTALLAS = pantallas();
@@ -32,6 +33,8 @@ function enlace(item, { hijo = false } = {}) {
     },
         hijo ? null : crearIcono(item.icono),
         el('span', { class: `flex-1 truncate ${hijo ? '' : 'menu-texto'}` }, item.titulo),
+        item.admin ? el('span', { title: 'Solo administradores: pide el número de trabajador al entrar' },
+            crearIcono('candado', 'h-3.5 w-3.5 text-slate-400'), el('span', { class: 'sr-only' }, ' (solo administradores)')) : null,
     );
 }
 
@@ -177,7 +180,9 @@ async function navegar() {
         const modulo = await import(pantalla.modulo);
         if (id !== navegacion) return; // el usuario ya navegó a otra pantalla
         await entrarRoom(pantalla.room ?? null);
-        desmontarActual = modulo.montar(contenedor, { pantalla, pantallas: PANTALLAS, consulta: new URLSearchParams(parametros) }) ?? null;
+        const montar = (destino) => modulo.montar(destino, { pantalla, pantallas: PANTALLAS, consulta: new URLSearchParams(parametros) });
+        // pantallas de administrador: se montan recién cuando entra un administrador (ver ui/accesoAdmin.js)
+        desmontarActual = (pantalla.admin ? montarConAcceso(contenedor, { pantalla, montar }) : montar(contenedor)) ?? null;
     } catch (e) {
         console.error(e);
         toast.error('No se pudo abrir la pantalla.');

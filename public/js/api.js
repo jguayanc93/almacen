@@ -12,6 +12,9 @@ export class ErrorApi extends Error {
 
 const TIMEOUT_MS = 15000;
 
+/** Se emite en window cuando el servidor dice que se cerró el acceso de administrador (ver ui/accesoAdmin.js). */
+export const EVENTO_ACCESO_CERRADO = 'almacen:acceso-admin-cerrado';
+
 /** Emite un evento v2 y espera la respuesta { ok, data | error }. */
 export async function pedir(evento, payload = {}, { timeout = TIMEOUT_MS } = {}) {
     if (!socket.connected) {
@@ -25,6 +28,7 @@ export async function pedir(evento, payload = {}, { timeout = TIMEOUT_MS } = {})
     }
     if (!respuesta || !respuesta.ok) {
         const error = respuesta?.error ?? {};
+        if (error.codigo === 'ACCESO_CERRADO') window.dispatchEvent(new CustomEvent(EVENTO_ACCESO_CERRADO));
         throw new ErrorApi(error.mensaje ?? 'Error desconocido.', error.codigo);
     }
     return respuesta.data;
@@ -35,8 +39,9 @@ const CODIGOS_CLAVE = new Set(['CLAVE_INVALIDA', 'CLAVE_REQUERIDA']);
 /**
  * Acción que requiere identificar al operario: abre el modal de clave,
  * reintenta mientras la clave sea inválida y lanza ErrorApi('CANCELADO') si el operario cancela.
+ * `reintentar`: otros códigos de error que se muestran en el modal para probar con otra clave.
  */
-export async function pedirConClave(evento, payload = {}, { titulo, descripcion } = {}) {
+export async function pedirConClave(evento, payload = {}, { titulo, descripcion, reintentar = [] } = {}) {
     let error = null;
     for (;;) {
         const clave = await pedirClave({ titulo, descripcion, error });
@@ -44,7 +49,7 @@ export async function pedirConClave(evento, payload = {}, { titulo, descripcion 
         try {
             return await pedir(evento, { ...payload, clave });
         } catch (e) {
-            if (!CODIGOS_CLAVE.has(e.codigo)) throw e;
+            if (!CODIGOS_CLAVE.has(e.codigo) && !reintentar.includes(e.codigo)) throw e;
             error = e.message;
         }
     }

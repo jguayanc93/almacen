@@ -33,8 +33,10 @@ PORT=3006
 ADMINISTRADORES=jc,CARLOS,jsantos,LUIS
 ```
 
-- `ADMINISTRADORES`: usuarios (campo `usuario` de `tbl01_api_almacen_usuarios`) que pueden usar
-  Rutas de clientes, Modificar despacho, Retirar documento y Usuarios de almacén.
+- `ADMINISTRADORES`: usuarios (campo `usuario` de `tbl01_api_almacen_usuarios`) que pueden entrar a
+  Rutas de clientes, Modificar despacho, Retirar documento y Usuarios de almacén. Cada una pide el
+  número de trabajador al entrar; el acceso se cierra al ir a otra pantalla o cambiar de pestaña.
+  Buscar documento queda libre (solo consulta).
 - Con `DB_NAME=bdnava01` la pantalla de Inicio muestra **Producción**; con otra base muestra **Pruebas**.
 - Se recomienda un usuario de SQL Server propio para la app (no `sa`) y cambiar la contraseña de `sa`:
   la anterior quedó en el historial de git.

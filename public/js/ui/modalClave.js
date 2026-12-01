@@ -4,6 +4,11 @@ import { el } from '../dom.js';
 
 let abierto = null;
 
+/** Cierra el modal si está abierto (cuenta como cancelado). */
+export function cancelarClave() {
+    abierto?.close('');
+}
+
 export function pedirClave({ titulo = 'Confirmar acción', descripcion = '', error = null } = {}) {
     if (abierto) abierto.close('');
 
