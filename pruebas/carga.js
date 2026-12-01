@@ -5,7 +5,7 @@
 // Usa 5 facturas temporales que recorren el flujo con acciones REALES (se confirman) y al final se quitan de
 // la app con jc_limpiar_documento_tablas_almacen 'retirar'. Mide cuánto tarda cada pantalla en mostrar cada cambio.
 const u = require('./util');
-const { r, V, URL_APP, esperar } = u;
+const { r, V, esperar } = u;
 
 const EXTRA = Number(process.argv[2] ?? 0);
 const ejecutar = r('src/db/ejecutar');
@@ -19,34 +19,8 @@ for (const f of ['consulta', 'ejecutarSP', 'ejecutarSPMultiple']) {
 const zonasRepo = r('src/repositorios/zonas.repo');
 const { ok, terminar } = u.crearResultados();
 
-// ---------------------------------------------------------------- equipo simulado (como el navegador)
-function dispositivo(nombre, vista, evento, payload) {
-    const { io } = require('socket.io-client');
-    const socket = io(`${URL_APP}/v2`, { transports: ['websocket'], forceNew: true, autoConnect: false, reconnection: false });
-    const d = { nombre, vista, datos: null, errores: [], tiempos: [], fueCortado: false };
-    let espera = null; let cargando = false; let otraVez = false; let alConectar = null;
-
-    d.pedir = async (ev, pl, timeout = 15000) => {
-        if (!socket.connected) return { ok: false, error: { codigo: 'SIN_CONEXION' } };
-        try { return await socket.timeout(timeout).emitWithAck(ev, pl); } catch { return { ok: false, error: { codigo: socket.connected ? 'TIMEOUT' : 'DESCONECTADO' } }; }
-    };
-    async function cargar() {
-        if (cargando) { otraVez = true; return; }
-        cargando = true;
-        const t0 = Date.now();
-        const x = await d.pedir(evento, payload);
-        if (x.ok) { d.datos = x.data; d.tiempos.push(Date.now() - t0); } else d.errores.push(x.error?.codigo);
-        cargando = false;
-        if (otraVez) { otraVez = false; cargar(); }
-    }
-    // como main.js: al conectar entra a su vista y recarga; ante un aviso recarga a los 300 ms
-    socket.on('connect', async () => { await d.pedir('vista:entrar', { vista }); await cargar(); alConectar?.(); });
-    socket.on('documentos:actualizado', () => { clearTimeout(espera); espera = setTimeout(cargar, 300); });
-    d.conectar = () => new Promise((resolver) => { alConectar = resolver; socket.connect(); });
-    d.cortar = () => { d.fueCortado = true; clearTimeout(espera); socket.disconnect(); };
-    d.cerrar = () => { clearTimeout(espera); socket.disconnect(); };
-    return d;
-}
+// equipo simulado (se comporta como el navegador): ver util.equipo
+const dispositivo = u.equipo;
 
 const enZona = (datos, doc) => ['imprimir', 'impresos', 'picking'].find((l) => datos?.[l]?.some((f) => f.documento === doc)) ?? null;
 const enDespacho = (datos, doc) => ['porLlegar', 'check', 'embalar'].find((l) => datos?.[l]?.some((f) => f.documento === doc)) ?? null;
@@ -244,8 +218,13 @@ async function medir(titulo, t0, objetivos, limiteMs = 10000) {
 
         // ===== 9. Retiro de una factura anulada que se está trabajando =====
         console.log('\n9) Un administrador retira T2 (factura anulada) mientras está en picking');
+        const admin = u.cliente(); // otra PC: entra a Retirar documento con su clave de administrador
+        await admin.conectar();
+        const entro = await admin.pedir('opciones:entrar', { pantalla: 'retirar-documento', clave: claveAdmin });
+        ok(entro.ok, `el administrador entra a Retirar documento ${entro.ok ? '' : entro.error?.mensaje}`);
         t0 = Date.now();
-        const ret = await MP[0].pedir('documento:retirar', { documento: T[1], motivo: 'Factura anulada (prueba de carga)', confirmacion: T[1], clave: claveAdmin });
+        const ret = await admin.pedir('documento:retirar', { documento: T[1], motivo: 'Factura anulada (prueba de carga)', confirmacion: T[1] });
+        admin.cerrar();
         ok(ret.ok, `retiro OK ${ret.ok ? '' : ret.error?.mensaje}`);
         await medir('T2 desaparece de todas las pantallas', t0, [
             ...sims(vistaDesc, (d) => enZona(d, T[1]) === null),

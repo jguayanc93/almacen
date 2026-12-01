@@ -125,6 +125,8 @@ npm install              # incluye las herramientas de prueba (puppeteer, socket
 npm run demo             # app contra la base de pruebas (se niega a usar bdnava01)
 npm test                 # pruebas de servidor y en navegador contra la base de pruebas
 npm run prueba:carga     # 90 equipos simulados + 4 navegadores (≈2 min)
+npm run prueba:sincronizacion   # 50 PCs simuladas + 3 Chrome con 15 ventanas/pestañas: tras cada etapa
+                                # TODAS deben mostrar exactamente lo mismo que la base (≈2 min; -- 80 para 80 PCs)
 npm run css              # recompilar estilos si se cambian clases en public/ o src/estilos/
 ```
 

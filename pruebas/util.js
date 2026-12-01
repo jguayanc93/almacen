@@ -71,16 +71,22 @@ async function verificarBasePruebas() {
 }
 
 /**
- * Las transacciones de la app se deshacen siempre al terminar (la BD no cambia).
+ * Las transacciones de la app se deshacen siempre al terminar (la BD no cambia). Van de a una, en cola,
+ * igual que en la app (ver enTransaccion en src/db/ejecutar.js).
  * Llamar ANTES de cargar servicios o la app (los servicios toman enTransaccion al cargarse).
  */
 function transaccionesSinConfirmar() {
     const ejecutar = r('src/db/ejecutar');
     const { obtenerPool } = r('src/db/pool');
-    ejecutar.enTransaccion = async (fn) => {
-        const tx = new ejecutar.sql.Transaction(await obtenerPool());
-        await tx.begin();
-        try { return await fn(tx); } finally { await tx.rollback(); }
+    let cola = Promise.resolve();
+    ejecutar.enTransaccion = (fn) => {
+        const turno = cola.then(async () => {
+            const tx = new ejecutar.sql.Transaction(await obtenerPool());
+            await tx.begin();
+            try { return await fn(tx); } finally { await tx.rollback(); }
+        });
+        cola = turno.catch(() => {});
+        return turno;
     };
 }
 
@@ -112,6 +118,49 @@ function cliente() {
         },
         cerrar: () => socket.disconnect(),
     };
+}
+
+/**
+ * PC simulada con una pantalla abierta, que se comporta como el navegador (main.js + sincronizacion.js):
+ * al conectar entra a su vista y carga la lista; ante cada aviso 'documentos:actualizado' recarga a los
+ * 300 ms (agrupa avisos seguidos). `datos` es lo que esa pantalla está mostrando.
+ */
+function equipo(nombre, vista, evento, payload) {
+    const { io } = require('socket.io-client');
+    const socket = io(`${URL_APP}/v2`, { transports: ['websocket'], forceNew: true, autoConnect: false, reconnection: false });
+    const d = { nombre, vista, evento, payload, datos: null, version: 0, errores: [], tiempos: [], fueCortado: false };
+    let espera = null; let cargando = false; let otraVez = false; let alConectar = null;
+
+    d.pedir = async (ev, pl, timeout = 15000) => {
+        if (!socket.connected) return { ok: false, error: { codigo: 'SIN_CONEXION' } };
+        try { return await socket.timeout(timeout).emitWithAck(ev, pl); } catch { return { ok: false, error: { codigo: socket.connected ? 'TIMEOUT' : 'DESCONECTADO' } }; }
+    };
+    async function cargar() {
+        if (cargando) { otraVez = true; return; }
+        cargando = true;
+        const t0 = Date.now();
+        const pedido = d.evento;
+        const x = await d.pedir(pedido, d.payload);
+        if (pedido !== d.evento) { /* cambió de pantalla mientras cargaba: se descarta */ } else if (x.ok) {
+            d.datos = x.data; d.version++; d.tiempos.push(Date.now() - t0);
+        } else d.errores.push(x.error?.codigo);
+        cargando = false;
+        if (otraVez) { otraVez = false; cargar(); }
+    }
+    socket.on('connect', async () => { await d.pedir('vista:entrar', { vista: d.vista }); await cargar(); alConectar?.(); });
+    socket.on('documentos:actualizado', () => { clearTimeout(espera); espera = setTimeout(cargar, 300); });
+    d.conectar = () => new Promise((resolver) => { alConectar = resolver; socket.connect(); });
+    d.cortar = () => { d.fueCortado = true; clearTimeout(espera); socket.disconnect(); };
+    d.cerrar = () => { clearTimeout(espera); socket.disconnect(); };
+    d.conectado = () => socket.connected;
+    /** Pasa a otra pantalla, como al elegirla en el menú. */
+    d.cambiarA = async (vista, evento, pl) => {
+        Object.assign(d, { vista, evento, payload: pl, datos: null });
+        d.version++;
+        await d.pedir('vista:entrar', { vista });
+        await cargar();
+    };
+    return d;
 }
 
 // ---------- Datos temporales ----------
@@ -207,13 +256,27 @@ async function claveDe(usuario) {
 
 // ---------- Navegador ----------
 
-/** Chrome sin ventana. abrir('#/zona/z2') abre una pestaña ya cargada; `errores` junta los errores de las páginas. */
+/**
+ * Chrome sin ventana. abrir('#/zona/z2') abre una pestaña ya cargada (las de atrás quedan ocultas, como en
+ * un Chrome real); abrirVentana('#/zona/z2') abre una ventana aparte (visible). `errores` junta los errores.
+ */
 async function abrirNavegador() {
     const puppeteer = require('puppeteer');
     const navegador = await puppeteer.launch({ headless: true });
     const errores = [];
+    let ventanas = 0;
     async function abrir(hash = '', ancho = 1440) {
-        const p = await navegador.newPage();
+        return preparar(await navegador.newPage(), hash, ancho);
+    }
+    async function abrirVentana(hash = '', ancho = 1440) {
+        const marca = `about:blank?ventana=${++ventanas}`;
+        const sesion = await navegador.target().createCDPSession();
+        await sesion.send('Target.createTarget', { url: marca, newWindow: true });
+        const destino = await navegador.waitForTarget((t) => t.url() === marca);
+        await sesion.detach();
+        return preparar(await destino.page(), hash, ancho);
+    }
+    async function preparar(p, hash, ancho) {
         p.on('pageerror', (e) => errores.push(e.message));
         p.on('console', (m) => { if (m.type() === 'error') errores.push(m.text()); });
         await p.setViewport({ width: ancho, height: 900 });
@@ -222,7 +285,7 @@ async function abrirNavegador() {
         await esperar(300);
         return p;
     }
-    return { navegador, abrir, errores, cerrar: () => navegador.close() };
+    return { navegador, abrir, abrirVentana, errores, cerrar: () => navegador.close() };
 }
 
 /** Escribe la clave en el modal de clave abierto y confirma. */
@@ -234,7 +297,7 @@ async function escribirClave(pagina, clave) {
 
 module.exports = {
     raiz, r, URL_APP, CAPTURAS, esperar, assert, V, I,
-    crearResultados, verificarBasePruebas, transaccionesSinConfirmar, iniciarApp, cliente,
+    crearResultados, verificarBasePruebas, transaccionesSinConfirmar, iniciarApp, cliente, equipo,
     sinRetirados, existeEnApp, facturasLibres, clienteConDireccionUnica, programar, quitarDeApp, claveDe,
     abrirNavegador, escribirClave,
 };

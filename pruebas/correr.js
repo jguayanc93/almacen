@@ -3,6 +3,7 @@
 //   npm run prueba:servidor     -> solo las de servidor
 //   npm run prueba:navegador    -> solo las de navegador (Chrome sin ventana)
 //   npm run prueba:carga        -> la de carga (aparte, ver carga.js)
+//   npm run prueba:sincronizacion -> 50 PCs y 15 ventanas deben ver lo mismo (aparte, ver sincronizacion.js)
 //
 // Requisitos: .env apuntando a la base de PRUEBAS (se niegan a correr contra producción) y
 // "npm install" con las dependencias de desarrollo (puppeteer, socket.io-client).
