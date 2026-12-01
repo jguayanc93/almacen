@@ -147,15 +147,19 @@ async function armarHoja({ pantalla, casillas, documento, impresoPor, reimpresio
 
 // ---------- Acciones ----------
 
+// Candado por documento Y zona: frena el doble clic o a dos operarios de la MISMA zona, pero deja que zonas
+// distintas trabajen el mismo documento a la vez (cada una su parte). No se pisan: las transacciones van de
+// a una (enTransaccion) y cada una relee el documento bloqueado antes de cambiarlo.
 const enProceso = new Set();
 
 /** Ejecuta una acción sobre un documento: candado, transacción y verificaciones comunes. */
 async function accion(documento, zona, fn) {
     const pantalla = pantallaZona(zona);
-    if (enProceso.has(documento)) {
+    const candado = `${documento}|${pantalla.id}`;
+    if (enProceso.has(candado)) {
         throw new ErrorApp(`${documento} ya se está procesando. Espere un momento.`, 'EN_PROCESO');
     }
-    enProceso.add(documento);
+    enProceso.add(candado);
     try {
         return await enTransaccion(async (tx) => {
             const doc = await repo.leerDocumento(documento, { tx });
@@ -163,7 +167,7 @@ async function accion(documento, zona, fn) {
             return fn({ tx, doc, casillas, pantalla });
         });
     } finally {
-        enProceso.delete(documento);
+        enProceso.delete(candado);
     }
 }
 

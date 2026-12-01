@@ -11,12 +11,13 @@ const { prueba, terminar } = u.crearResultados();
     await u.iniciarApp();
     await u.verificarBasePruebas();
     const clave = await u.claveDe('CARLOS'); // no se imprime
-    const [listo, pendiente] = await u.facturasLibres(2, { desde: 'antiguas' });
+    const [listo, pendiente, dosZonas] = await u.facturasLibres(3, { desde: 'antiguas' });
     const a = u.cliente();
     const b = u.cliente();
     try {
         await u.programar(listo, { despacho: 4 });
         await u.programar(pendiente, { despacho: 4 });
+        await u.programar(dosZonas, { despacho: 4, zonas: ['Z1', 'Z2'] });
         await consulta('update tbl01_api_programar set piking = 1 where documento = @d', { d: V(listo.documento) });
 
         console.log('== HTTP');
@@ -73,6 +74,15 @@ const { prueba, terminar } = u.crearResultados();
             assert.equal(f.cheking, 0);
         });
 
+        console.log('== dos zonas trabajan el mismo documento a la vez (se deshace)');
+        await prueba('Zona 1 y Zona 2 imprimen su parte en el mismo instante: las dos pueden', async () => {
+            const [z1, z2] = await Promise.all([
+                a.pedir('zona:imprimir', { documento: dosZonas.documento, zona: 'z1', clave }),
+                b.pedir('zona:imprimir', { documento: dosZonas.documento, zona: 'z2', clave }),
+            ]);
+            assert.equal(z1.ok, true, JSON.stringify(z1.error)); assert.equal(z2.ok, true, JSON.stringify(z2.error));
+        });
+
         console.log('== bloqueo de clave');
         await prueba('5 claves malas -> CLAVE_BLOQUEADA', async () => {
             let ultimo;
@@ -81,7 +91,7 @@ const { prueba, terminar } = u.crearResultados();
         });
     } finally {
         a.cerrar(); b.cerrar();
-        const quedan = await u.quitarDeApp([listo.documento, pendiente.documento]);
+        const quedan = await u.quitarDeApp([listo.documento, pendiente.documento, dosZonas.documento]);
         await prueba('limpieza de facturas temporales', () => assert.equal(quedan, 0));
     }
     terminar();
